@@ -1,0 +1,81 @@
+GENRALE CONFIGURATIONS:
+# Change ownership & Permisisons
+[root@vm-saim bin]# chown root:root /usr/local/bin/.wrapper_rh_machine_ex200.sh
+chown root:root /usr/local/bin/.setup_rh_machine_ex200.sh
+
+chmod 750 /usr/local/bin/.wrapper_rh_machine_ex200.sh
+chmod 750 /usr/local/bin/.setup_rh_machine_ex200.sh
+
+# Since I am sharing linoop user password “abc123” to avoid ssh using linoop user create following setup:
+# manage thorugh sftp to avoid ssh login access of linoop user 
+[root@vm-saim bin]# mkdir -p /srv/linoop-sftp/usr/local/bin
+
+chown root:root /srv/linoop-sftp
+chmod 755 /srv/linoop-sftp
+
+chown root:root /srv/linoop-sftp/usr
+chmod 755 /srv/linoop-sftp/usr
+
+chown root:root /srv/linoop-sftp/usr/local
+chmod 755 /srv/linoop-sftp/usr/local
+
+chown root:root /srv/linoop-sftp/usr/local/bin
+chmod 755 /srv/linoop-sftp/usr/local/bin
+
+
+[root@vm-saim bin]# install -o root -g root -m 644 \
+/usr/local/bin/.wrapper_rh_machine_ex200.sh \
+/srv/linoop-sftp/usr/local/bin/.wrapper_rh_machine_ex200.sh
+
+install -o root -g root -m 644 \
+/usr/local/bin/.setup_rh_machine_ex200.sh \
+/srv/linoop-sftp/usr/local/bin/.setup_rh_machine_ex200.sh
+
+# Configure sshd
+[root@vm-saim bin]# cp -p /etc/ssh/sshd_config /etc/ssh/sshd_config.backup
+
+[root@vm-saim bin]# vi /etc/ssh/sshd_config
+Match User linoop
+    ChrootDirectory /srv/linoop-sftp
+    ForceCommand internal-sftp -d /usr/local/bin
+    AllowTcpForwarding no
+    X11Forwarding no
+    PermitTunnel no
+    PermitTTY no
+
+[root@vm-saim bin]# systemctl restart sshd
+
+# validate ssh configuration
+[root@vm-saim bin]# sshd -t && systemctl reload sshd
+
+Final Directory Structure
+# verify permissions
+[root@vm-saim bin]# ls -la /srv/linoop-sftp/usr/local/bin/
+-rw-r--r--. 1 root root 16426 Dec  6 12:13 .setup_rh_machine_ex200.sh
+-rw-r--r--. 1 root root  2631 Dec  6 12:14 .wrapper_rh_machine_ex200.sh
+
+ [root@vm-saim bin]# ls -al /usr/local/bin/
+total 16
+drwxr-xr-x.  2 root root   81 Nov 27 16:20 .
+drwxr-xr-x. 12 root root  131 Sep  1 16:11 ..
+-rwxr-x---.  1 root root 7254 Nov 27 16:20 .setup_rh_machine_ex200.sh
+-rwxr-x---.  1 root root  441 Sep 22 16:52 .wrapper_rh_machine_ex200.sh
+
+[root@vm-saim ~]# cat /etc/hosts
+127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4
+::1         localhost localhost.localdomain localhost6 localhost6.localdomain6
+
+127.0.1.1       vm-saim.corp.linoop.us vm-saim
+
+10.90.0.203 vm-saim vm-saim.linoop.us
+10.90.2.243 rh-saim servera.linoop.us node1.linoop.us node1
+[root@servera ~]# cat /etc/hosts
+127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4
+::1         localhost localhost.localdomain localhost6 localhost6.localdomain6
+
+10.90.0.203 vm-saim vm-saim.linoop.us
+10.90.2.243 rh-saim servera.linoop.us node1.linoop.us node1
+
+Final command for students:
+scp linoop@10.90.0.203:/usr/local/bin/.wrapper_rh_machine_ex200.sh . ; bash .wrapper_rh_machine_ex200.sh
+

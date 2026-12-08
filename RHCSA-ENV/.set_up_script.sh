@@ -150,6 +150,8 @@ echo "Configuring NFS Server..."
 mkdir -p /remoteusers
 chmod 755 /remoteusers
 
+EXPORT_FILE="/etc/exports"
+
 # Remove previous LINOOP export entry, if any
 sed -i '\|^[[:space:]]*/remoteusers[[:space:]]|d' "$EXPORT_FILE"
 

@@ -239,7 +239,7 @@ prepare_file_tasks() {
         /tmp/myscript \
         /tmp/myresearch \
         /tmp/mysearch \
-        /tmp/developers \
+        /developers \
         /tmp/setgid_files \
         /tmp/log_msg \
         /tmp/ssh-data
