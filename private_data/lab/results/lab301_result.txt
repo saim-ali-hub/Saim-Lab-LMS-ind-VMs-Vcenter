@@ -263,3 +263,12 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 259   muhammad.annam            2026-11-24 04:20:14    16     15     94%       
 260   muhammad.annam            2026-11-24 04:21:40    16     15     94%       
 261   muhammad.annam            2026-11-24 04:23:19    16     15     94%       
+262   yuliana.cuzzi             2026-12-08 22:42:14    16     5      31%       
+263   yuliana.cuzzi             2026-12-08 23:10:16    16     5      31%       
+264   yuliana.cuzzi             2026-12-08 23:28:47    16     5      31%       
+265   yuliana.cuzzi             2026-12-08 23:36:53    16     5      31%       
+266   yuliana.cuzzi             2026-12-08 23:51:50    16     5      31%       
+267   yuliana.cuzzi             2026-12-09 02:00:18    16     5      31%       
+268   yuliana.cuzzi             2026-12-09 02:12:10    16     5      31%       
+269   yuliana.cuzzi             2026-12-09 02:27:06    16     5      31%       
+270   yuliana.cuzzi             2026-12-09 02:33:10    16     5      31%       

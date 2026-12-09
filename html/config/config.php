@@ -18,7 +18,7 @@ define('LDAP_BASE_DN', 'DC=corp,DC=linoop,DC=us');
 define('VCENTER_SERVER','192.168.111.253');
 
 // VM_PREFIX
-define('VM_PREFIX','vm-');
+//define('VM_PREFIX','vm-');
 
 /*
 |--------------------------------------------------------------------------

@@ -1,0 +1,182 @@
+{
+    "lab_number": "lab236",
+    "title": "Lab 236 - Linux System Admin - Assessment II",
+    "lab_objective": {
+        "description": "By completing this lab, you will demonstrate your ability to:",
+        "objectives": [
+            "Complete all tasks directly on your personal virtual machine in vCenter.",
+            "Perform the configuration yourself; do not copy configurations from any other source.",
+            "Unless a task specifically requires an output file, the final system state will be used for validation.",
+            "Do not remove or modify configurations created by previous tasks unless required by the current task.",
+            "Use the required filenames, directories, users, groups, mount points, and configuration values exactly as specified.",
+            "Ensure configurations that are required to survive a reboot are made persistent.",
+            "Where a task asks for a specific behavior, the behavior must be demonstrable during validation."
+        ]
+    },
+    "tasks": [
+        {
+            "task_number": 1,
+            "title": "Directory Creation",
+            "steps": [
+                "Create the following directories:",
+                "/project1/reports",
+                "/project1/scripts"
+            ]
+        },
+        {
+            "task_number": 2,
+            "title": "Copy and Rename File",
+            "steps": [
+                "Copy /etc/group into /project1/reports/.",
+                "Rename the copied file to /project1/reports/group.backup."
+            ]
+        },
+        {
+            "task_number": 3,
+            "title": "Output Redirection and Symbolic Link",
+            "steps": [
+                "Append the output of the 'df -h' command to /project1/system_info.txt.",
+                "Create a symbolic link named /project1/reports/sym_sysinfo.",
+                "The symbolic link must point to /project1/system_info.txt."
+            ]
+        },
+        {
+            "task_number": 4,
+            "title": "Create Compressed Tar Archive",
+            "steps": [
+                "Create a gzip-compressed tar archive named /project1_backup.tar.gz.",
+                "The archive must contain the complete /project1/reports and /project1/scripts directories."
+            ]
+        },
+        {
+            "task_number": 5,
+            "title": "Edit File Content Using Vim",
+            "steps": [
+                "Open /project1/reports/group.backup using the 'vim' editor.",
+                "Replace every instance of 'bin' with 'system'.",
+                "Save the changes to the same file."
+            ]
+        },
+        {
+            "task_number": 6,
+            "title": "Grep Account Information",
+            "steps": [
+                "Search /etc/passwd for the word 'nologin' using the 'grep' command.",
+                "Save the matching lines to /project1/shell_info.txt."
+            ]
+        },
+        {
+            "task_number": 7,
+            "title": "User Creation",
+            "steps": [
+                "Create a local user named anil.",
+                "Assign UID 1550 to anil."
+            ]
+        },
+        {
+            "task_number": 8,
+            "title": "Group Creation and Membership",
+            "steps": [
+                "Create a group named qateam.",
+                "Add anil as a member of the qateam group."
+            ]
+        },
+        {
+            "task_number": 9,
+            "title": "SSH Key Pair Generation",
+            "steps": [
+                "Generate an SSH key pair for the anil user.",
+                "Generate the key pair without a passphrase.",
+                "Ensure the key pair is stored in anil's SSH configuration directory."
+            ]
+        },
+        {
+            "task_number": 10,
+            "title": "Passwordless SSH Authentication",
+            "steps": [
+                "Configure passwordless SSH login from user anil to user srvc on the same machine.",
+                "Verify that anil can connect to srvc without being prompted for the srvc account password."
+            ]
+        },
+        {
+            "task_number": 11,
+            "title": "Passwordless Sudo Access",
+            "steps": [
+                "Configure sudo privileges so that anil can run all commands as sudo without being prompted for a password.",
+                "Ensure the sudo configuration is valid."
+            ]
+        },
+        {
+            "task_number": 12,
+            "title": "Disk Partitioning with gdisk",
+            "steps": [
+                "Use 'gdisk' to create three partitions on /dev/sdb.",
+                "Partition 1: 512 MB.",
+                "Partition 2: 512 MB.",
+                "Partition 3: Allocate all remaining available space.",
+                "Do not modify the operating-system disk or any existing operating-system partitions."
+            ]
+        },
+        {
+            "task_number": 13,
+            "title": "Create XFS Filesystem",
+            "steps": [
+                "Format /dev/sdb1 with the XFS filesystem."
+            ]
+        },
+        {
+            "task_number": 14,
+            "title": "Mount Filesystem Persistently",
+            "steps": [
+                "Mount /dev/sdb1 at /mnt/data.",
+                "Configure the mount so that /mnt/data is mounted automatically after a system reboot.",
+                "Verify that the filesystem is mounted at /mnt/data."
+            ]
+        },
+        {
+            "task_number": 15,
+            "title": "Configure Persistent Swap",
+            "steps": [
+                "Configure /dev/sdb2 as swap space.",
+                "Activate the swap space and verify that it is currently enabled.",
+                "Configure the system so that the swap space is automatically activated after a system reboot."
+            ]
+        },
+        {
+            "task_number": 16,
+            "title": "Create LVM Physical Volume",
+            "steps": [
+                "Create an LVM physical volume using /dev/sdb3."
+            ]
+        },
+        {
+            "task_number": 17,
+            "title": "Create LVM Volume Group",
+            "steps": [
+                "Create a volume group named db_data.",
+                "Use /dev/sdb3 as the physical volume in db_data."
+            ]
+        },
+        {
+            "task_number": 18,
+            "title": "Create and Mount Logical Volume",
+            "steps": [
+                "Create a logical volume named db_backup with a size of 800 MB in the db_data volume group.",
+                "Format the logical volume with the ext4 filesystem.",
+                "Mount the filesystem at /mnt/backup.",
+                "Configure the mount so that /mnt/backup is mounted automatically after a system reboot.",
+                "Verify that the logical volume is mounted at /mnt/backup."
+            ]
+        },
+        {
+            "task_number": 19,
+            "title": "Extend Logical Volume",
+            "steps": [
+                "Extend the db_backup logical volume to utilize all remaining free space available in the db_data volume group.",
+                "Extend the ext4 filesystem so that the additional logical volume space is available.",
+                "Verify that the logical volume and filesystem have been expanded."
+            ]
+        }
+    ],
+    "completion_message": "Great job! Lab 236 - Linux System Admin - Assessment II completed successfully. You demonstrated your Linux system administration skills across directory and file management, file searching, output redirection, symbolic links, compressed archives, text editing, user and group administration, SSH authentication, sudo configuration, disk partitioning, persistent filesystems and swap, and LVM storage management."
+}

@@ -96,6 +96,7 @@ ssh \
         lab233) validate_lab233_lvm ;;
         lab234) validate_lab234_nfs ;;
         lab235) validate_lab235_assessment ;;
+        lab236) validate_lab236_assessment ;;
         lab301) validate_lab301_gitlab_remoterepo ;;
         lab302) validate_lab302_gitlab_localrepo ;;
         lab303) validate_lab303_gitlab_branching ;;
@@ -109,6 +110,9 @@ ssh \
         lab407) validate_lab407_ansible_roles ;;
         lab501) validate_lab501_docker_images_containers ;;
         lab502) validate_lab502_docker_volumes_bind_mounts ;;
+        lab503) validate_lab503_custom_docker_images ;;
+        lab504) validate_lab504_docker_networking ;;
+        lab601) validate_lab601_RHCSA ;;
 
         *) echo 'Invalid lab'; exit 1 ;;
      esac"

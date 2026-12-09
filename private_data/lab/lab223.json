@@ -1,6 +1,6 @@
 {
   "lab_id": "lab223",
-  "title": "Lab 223: Apache Web Server Configuration",
+  "title": "Lab 223 - Apache Web Server Configuration",
   "description": "By completing this lab, you will learn how to install the Apache httpd package, understand the difference between a package and a service, identify the Apache service name, identify the Apache document root, identify the Apache configuration file, create and modify index.html, start, stop, and enable the Apache service, configure the firewall using a predefined service, configure the firewall using a specific port, test web accessibility from a browser, configure Apache to use a custom port, check and configure SELinux, and understand how service status, firewall rules, and Apache configuration affect web accessibility.",
   "lab_objective": {
     "description": "By completing this lab, you will learn how to:",

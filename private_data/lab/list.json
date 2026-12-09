@@ -202,6 +202,11 @@
      "file": "lab235.json"
     },
     {
+     "category": "Linux",
+     "name": "lab 236 - Linux Systems Admin - Assessment II",
+     "file": "lab236.json"
+    },
+    {
      "category": "DevOps",
      "name": "lab 301 - Git and Gitlab",
      "file": "lab301.json"
@@ -242,6 +247,46 @@
      "file": "lab404.json"
     },
     {
+     "category": "DevOps",
+     "name": "lab 405 — Ansible NFS Server and Client Configuration",
+     "file": "lab405.json"
+    },
+    {
+     "category": "DevOps",
+     "name": "lab 406 — Ansible Handlers and Notify",
+     "file": "lab406.json"
+    },
+    {
+     "category": "DevOps",
+     "name": "lab 407 — Ansible Roles",
+     "file": "lab407.json"
+    },
+    {
+     "category": "DevOps",
+     "name": "Lab 501 - Docker Images, Containers and port mapping",
+     "file": "lab501.json"
+    },
+    {
+     "category": "DevOps",
+     "name": "Lab 502 - Docker Volumes, Bind Mounts and Port Mapping",
+     "file": "lab502.json"
+    },
+    {
+     "category": "DevOps",
+     "name": "Lab 503 - Creating Custom Docker Images Using docker commit and Dockerfile",
+     "file": "lab503.json"
+    },
+    {
+     "category": "DevOps",
+     "name": "Lab 504 - Docker Networking and Container Communication",
+     "file": "lab504.json"
+    },
+    {    
+     "category": "RHCSA",
+     "name": "Lab 601 - Root Password, Network, Repository, Chrony, Autofs and Collaborative Directory",
+     "file": "lab601.json"
+    },
+    {
         "category": "Technical Screening",
         "name": "Technical Screening Round - 1",
         "file": "lab901.json"
@@ -260,5 +305,10 @@
         "category": "Technical Screening",
         "name": "Technical Screening Round - 5",
         "file": "lab904.json"
+    },
+    {
+        "category": "Technical Screening",
+        "name": "Technical Screening Round - 6",
+        "file": "lab905.json"
     }
 ]

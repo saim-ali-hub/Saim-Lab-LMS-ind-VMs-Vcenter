@@ -472,3 +472,8 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 468   muhammad.jahanzaib        2026-11-13 18:20:55    18     18     100%      
 469   fouzia.sultana            2026-11-14 04:56:03    18     18     100%      
 470   ayesha.abdullah           2026-11-24 01:08:41    18     18     100%      
+471   raza.ali                  2026-11-26 23:11:23    18     13     72%       
+472   raza.ali                  2026-11-26 23:12:56    18     18     100%      
+473   anum.nasim                2026-12-01 01:05:39    18     18     100%      
+474   hajra.iftikhar            2026-12-01 15:12:21    18     18     100%      
+475   muhammad.bilal            2026-12-02 07:18:05    18     18     100%      

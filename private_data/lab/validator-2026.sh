@@ -16598,6 +16598,554 @@ $RESULT_ICON $RESULT_TEXT
 HTML
 }
 #====================================================================
+validate_lab236_assessment() {
+
+    set +e
+    set +u
+    set +o pipefail
+
+    echo "<h2 style='color:#white;'>Checking Lab 236 - Linux System Admin - Assessment II.</h2>"
+
+    TOTAL_TASKS=19
+    PASSED=0
+
+    LAB_NAME="Lab 236 - Linux System Admin - Assessment II"
+    DATE=$(date "+%F %T")
+
+    PROJECT="/project1"
+    REPORTS="$PROJECT/reports"
+    SCRIPTS="$PROJECT/scripts"
+
+    # HELPERS
+    pass() {
+        echo "<div class='validation-pass'>✓ $1 – Pass</div>"
+        ((PASSED++))
+    }
+
+    fail() {
+        echo "<div class='validation-fail'>✗ $1 – Fail</div>"
+    }
+
+    # Task 1 - Directory Creation
+    if [[ -d "$REPORTS" &&
+          -d "$SCRIPTS" ]]; then
+        pass "Task 1: project1 directory structure"
+    else
+        fail "Task 1: project1 directory structure"
+    fi
+
+    # Task 2 - Copy and Rename File
+    if [[ -f "$REPORTS/group.backup" ]]; then
+        pass "Task 2: group file backup"
+    else
+        fail "Task 2: group.backup missing or incorrect"
+    fi
+
+    # Task 3 - Output Redirection and Symbolic Link
+    if [[ -f "$PROJECT/system_info.txt" &&
+          -L "$REPORTS/sym_sysinfo" ]]; then
+
+        link_target=$(readlink "$REPORTS/sym_sysinfo" 2>/dev/null)
+
+        if [[ "$link_target" == "$PROJECT/system_info.txt" ]] &&
+           sudo grep -q "Filesystem" "$PROJECT/system_info.txt" &&
+           sudo grep -q "/" "$PROJECT/system_info.txt"; then
+
+            pass "Task 3: system information and symbolic link"
+        else
+            fail "Task 3: system information or symbolic link incorrect"
+        fi
+    else
+        fail "Task 3: system_info.txt or symbolic link missing"
+    fi
+
+    # Task 4 - Compressed Tar Archive
+    ARCHIVE="/project1_backup.tar.gz"
+
+    if [[ -f "$ARCHIVE" ]] &&
+       sudo tar -tzf "$ARCHIVE" >/dev/null 2>&1; then
+
+        ARCHIVE_CONTENT=$(sudo tar -tzf "$ARCHIVE" 2>/dev/null)
+
+        if echo "$ARCHIVE_CONTENT" | grep -Eq '(^|/)project1/reports/?$' &&
+           echo "$ARCHIVE_CONTENT" | grep -Eq '(^|/)project1/scripts/?$'; then
+
+            pass "Task 4: compressed project1 backup archive"
+        else
+            fail "Task 4: archive missing reports or scripts directory"
+        fi
+    else
+        fail "Task 4: project1_backup.tar.gz missing or invalid"
+    fi
+
+    # Task 5 - Edit File Content Using Vim
+    GROUP_BACKUP="$REPORTS/group.backup"
+
+    if [[ -f "$GROUP_BACKUP" ]]; then
+
+        if ! grep -q 'bin' "$GROUP_BACKUP"; then
+            pass "Task 5: group.backup content replacement"
+        else
+            fail "Task 5: instances of bin still exist in group.backup"
+        fi
+    else
+        fail "Task 5: group.backup missing"
+    fi
+
+    # Task 6 - Grep Account Information
+    SHELL_INFO="$PROJECT/shell_info.txt"
+
+    if [[ -f "$SHELL_INFO" ]]; then
+
+        if grep -q 'nologin' "$SHELL_INFO" &&
+           diff -q <(grep 'nologin' /etc/passwd) "$SHELL_INFO" >/dev/null 2>&1; then
+
+            pass "Task 6: nologin entries"
+        else
+            fail "Task 6: shell_info.txt missing or incorrect"
+        fi
+    else
+        fail "Task 6: shell_info.txt missing"
+    fi
+
+    # Task 7 - User Creation
+    if id anil >/dev/null 2>&1; then
+
+        ANIL_UID=$(id -u anil)
+
+        if [[ "$ANIL_UID" == "1550" ]]; then
+            pass "Task 7: anil user with UID 1550"
+        else
+            fail "Task 7: anil UID is incorrect"
+        fi
+    else
+        fail "Task 7: anil user missing"
+    fi
+
+    # Task 8 - Group Creation and Membership
+    if getent group qateam >/dev/null 2>&1 &&
+       id -nG anil 2>/dev/null | tr ' ' '\n' | grep -Fxq "qateam"; then
+
+        pass "Task 8: qateam group and anil membership"
+    else
+        fail "Task 8: qateam group or anil membership incorrect"
+    fi
+
+# Task 9 - SSH Key Pair Generation
+
+ANIL_HOME=$(getent passwd anil | cut -d: -f6)
+ANIL_SSH="$ANIL_HOME/.ssh"
+
+TASK9_OK=0
+
+if [[ -n "$ANIL_HOME" ]] &&
+   sudo test -d "$ANIL_SSH" &&
+   sudo test -s "$ANIL_SSH/id_rsa" &&
+   sudo test -s "$ANIL_SSH/id_rsa.pub"; then
+
+    TASK9_OK=1
+fi
+
+if [[ "$TASK9_OK" -eq 1 ]]; then
+    pass "Task 9: anil SSH key pair exists."
+else
+    fail "Task 9: anil SSH key pair missing."
+fi
+    # Task 10 - Passwordless SSH Authentication
+    if id anil >/dev/null 2>&1 &&
+       id srvc >/dev/null 2>&1; then
+
+        if sudo -u anil ssh \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=no \
+            -o UserKnownHostsFile=/dev/null \
+            -o ConnectTimeout=5 \
+            srvc@localhost 'true' >/dev/null 2>&1; then
+
+            pass "Task 10: passwordless SSH from anil to srvc"
+        else
+            fail "Task 10: passwordless SSH authentication failed"
+        fi
+    else
+        fail "Task 10: anil or srvc user missing"
+    fi
+
+    # Task 11 - Passwordless Sudo Access
+    if id anil >/dev/null 2>&1; then
+
+        if sudo -u anil sudo -n /usr/bin/id >/dev/null 2>&1; then
+            pass "Task 11: anil passwordless sudo access"
+        else
+            fail "Task 11: anil passwordless sudo not configured"
+        fi
+    else
+        fail "Task 11: anil user missing"
+    fi
+
+    # Task 12 - Disk Partitioning with gdisk
+    if [[ -b /dev/sdb1 &&
+          -b /dev/sdb2 &&
+          -b /dev/sdb3 ]]; then
+
+        DISK_TABLE=$(sudo parted -s /dev/sdb print 2>/dev/null |
+                     awk '/Partition Table:/ {print $3}')
+
+        SIZE1=$(sudo blockdev --getsize64 /dev/sdb1 2>/dev/null)
+        SIZE2=$(sudo blockdev --getsize64 /dev/sdb2 2>/dev/null)
+        SIZE3=$(sudo blockdev --getsize64 /dev/sdb3 2>/dev/null)
+
+        TASK12_OK=1
+
+        # 512 MiB partitions, allowing a small tolerance
+        if [[ ! "$SIZE1" =~ ^[0-9]+$ ]] ||
+           [[ ! "$SIZE2" =~ ^[0-9]+$ ]] ||
+           [[ ! "$SIZE3" =~ ^[0-9]+$ ]]; then
+
+            TASK12_OK=0
+
+        elif (( SIZE1 < 530000000 || SIZE1 > 545000000 ||
+                SIZE2 < 530000000 || SIZE2 > 545000000 ||
+                SIZE3 <= 0 )); then
+
+            TASK12_OK=0
+        fi
+
+        if [[ "$DISK_TABLE" != "gpt" ]]; then
+            TASK12_OK=0
+        fi
+
+        if [[ "$TASK12_OK" -eq 1 ]]; then
+            pass "Task 12: /dev/sdb GPT partitioning"
+        else
+            fail "Task 12: partition table or partition sizes incorrect"
+        fi
+    else
+        fail "Task 12: required /dev/sdb partitions missing"
+    fi
+
+    # Task 13 - Create XFS Filesystem
+    if [[ -b /dev/sdb1 ]]; then
+
+        FS_TYPE=$(sudo blkid -s TYPE -o value /dev/sdb1 2>/dev/null)
+
+        if [[ "$FS_TYPE" == "xfs" ]]; then
+            pass "Task 13: XFS filesystem on /dev/sdb1"
+        else
+            fail "Task 13: /dev/sdb1 is not formatted with XFS"
+        fi
+    else
+        fail "Task 13: /dev/sdb1 missing"
+    fi
+
+    # Task 14 - Mount Filesystem Persistently
+    if mountpoint -q /mnt/data; then
+
+        MOUNT_SOURCE=$(findmnt -n -o SOURCE /mnt/data 2>/dev/null)
+        MOUNT_FS=$(findmnt -n -o FSTYPE /mnt/data 2>/dev/null)
+
+        #FSTAB_OK=$(awk '
+        #    !/^[[:space:]]*#/ && $2 == "/mnt/data" && $3 == "xfs" {
+        #        found=1
+        #    }
+        #    END {print found+0}
+       # ' /etc/fstab)
+
+       # Resolve fstab UUID or device path
+    FSTAB_SOURCE=$(findmnt --fstab --evaluate -n -o SOURCE --target /mnt/data 2>/dev/null)
+
+    if [[ "$FSTAB_SOURCE" == /dev/* ]]; then
+        FSTAB_DEVICE=$(readlink -f "$FSTAB_SOURCE" 2>/dev/null)
+    else
+        FSTAB_DEVICE=$(sudo blkid -U "${FSTAB_SOURCE#UUID=}" 2>/dev/null)
+        FSTAB_DEVICE=$(readlink -f "$FSTAB_DEVICE" 2>/dev/null)
+    fi
+
+        if [[ "$(readlink -f "$MOUNT_SOURCE" 2>/dev/null)" == "/dev/sdb1" &&
+              "$MOUNT_FS" == "xfs" &&
+              "$FSTAB_DEVICE" == "/dev/sdb1" ]]; then
+
+            pass "Task 14: persistent /mnt/data mount"
+        else
+            fail "Task 14: /mnt/data mount or fstab configuration incorrect"
+        fi
+    else
+        fail "Task 14: /mnt/data is not mounted"
+    fi
+
+# Task 15: Swap configuration, activation, and fstab
+
+SWAP_DEVICE="/dev/sdb2"
+
+SWAP_UUID=$(blkid -s UUID -o value "$SWAP_DEVICE" 2>/dev/null)
+SWAP_TYPE=$(blkid -s TYPE -o value "$SWAP_DEVICE" 2>/dev/null)
+
+if [[ "$SWAP_TYPE" == "swap" &&
+      -n "$SWAP_UUID" ]] &&
+   swapon --noheadings --raw --show=NAME |
+   grep -Fxq "$SWAP_DEVICE" &&
+   awk -v uuid="$SWAP_UUID" -v device="$SWAP_DEVICE" '
+       !/^[[:space:]]*#/ &&
+       ($1 == "UUID=" uuid || $1 == device) &&
+       ($2 == "swap" || $2 == "none") &&
+       $3 == "swap" &&
+       NF >= 4 { found=1 }
+       END { exit !found }
+   ' /etc/fstab
+then
+    pass "Task 15: Swap configuration, activation, and fstab entry verified"
+else
+    fail "Task 15: Swap configuration, activation, or fstab entry incorrect."
+fi
+
+    # Task 16 - Create LVM Physical Volume
+    if sudo pvs /dev/sdb3 >/dev/null 2>&1; then
+        pass "Task 16: physical volume on /dev/sdb3"
+    else
+        fail "Task 16: /dev/sdb3 is not an LVM physical volume"
+    fi
+
+    # Task 17 - Create LVM Volume Group
+    if sudo vgs db_data >/dev/null 2>&1; then
+
+        PV_VG=$(sudo pvs --noheadings -o vg_name /dev/sdb3 2>/dev/null |
+                xargs)
+
+        if [[ "$PV_VG" == "db_data" ]]; then
+            pass "Task 17: db_data volume group"
+        else
+            fail "Task 17: /dev/sdb3 is not assigned to db_data"
+        fi
+    else
+        fail "Task 17: db_data volume group missing"
+    fi
+
+
+# Task 18 - Create and Mount Logical Volume
+
+LV_PATH="/dev/db_data/db_backup"
+
+if [[ -b "$LV_PATH" ]]; then
+
+    LV_FS=$(sudo blkid -s TYPE -o value "$LV_PATH" 2>/dev/null)
+
+    if mountpoint -q /mnt/backup; then
+
+        MOUNT_SOURCE=$(findmnt -n -o SOURCE /mnt/backup 2>/dev/null)
+        MOUNT_FS=$(findmnt -n -o FSTYPE /mnt/backup 2>/dev/null)
+
+        # Resolve fstab UUID or logical volume path
+        FSTAB_SOURCE=$(findmnt --fstab --evaluate -n -o SOURCE --target /mnt/backup 2>/dev/null)
+
+        if [[ "$FSTAB_SOURCE" == /dev/* ]]; then
+            FSTAB_DEVICE=$(readlink -f "$FSTAB_SOURCE" 2>/dev/null)
+        else
+            FSTAB_DEVICE=$(sudo blkid -U "${FSTAB_SOURCE#UUID=}" 2>/dev/null)
+            FSTAB_DEVICE=$(readlink -f "$FSTAB_DEVICE" 2>/dev/null)
+        fi
+
+        if [[ "$LV_FS" == "ext4" &&
+              "$(readlink -f "$MOUNT_SOURCE" 2>/dev/null)" == "$(readlink -f "$LV_PATH")" &&
+              "$MOUNT_FS" == "ext4" &&
+              "$FSTAB_DEVICE" == "$(readlink -f "$LV_PATH")" ]]; then
+
+            pass "Task 18: db_backup logical volume and persistent mount"
+
+        else
+            fail "Task 18: logical volume filesystem or mount configuration incorrect"
+        fi
+
+    else
+        fail "Task 18: /mnt/backup is not mounted"
+    fi
+
+else
+    fail "Task 18: db_backup logical volume missing"
+fi
+
+    # Task 19 - Extend Logical Volume
+    if [[ -b "$LV_PATH" ]] &&
+       sudo vgs db_data >/dev/null 2>&1; then
+
+        VG_FREE=$(sudo vgs --noheadings --units b --nosuffix \
+                  -o vg_free db_data 2>/dev/null | awk '{print int($1)}')
+
+        LV_SIZE=$(sudo lvs --noheadings --units b --nosuffix \
+                  -o lv_size "$LV_PATH" 2>/dev/null | awk '{print int($1)}')
+
+        TASK19_OK=1
+
+        if [[ ! "$VG_FREE" =~ ^[0-9]+$ ]] ||
+           [[ ! "$LV_SIZE" =~ ^[0-9]+$ ]]; then
+
+            TASK19_OK=0
+
+        elif (( VG_FREE > 1048576 )); then
+            TASK19_OK=0
+        fi
+
+        if [[ "$TASK19_OK" -eq 1 ]] &&
+           [[ "$(sudo blkid -s TYPE -o value "$LV_PATH" 2>/dev/null)" == "ext4" ]] &&
+           mountpoint -q /mnt/backup; then
+
+            pass "Task 19: db_backup extended using all available VG space"
+        else
+            fail "Task 19: db_backup has not utilized all available VG space"
+        fi
+    else
+        fail "Task 19: db_backup logical volume or db_data missing"
+    fi
+
+    # ============================================================
+    # SUMMARY
+    # ============================================================
+
+    PERCENT=$((PASSED * 100 / TOTAL_TASKS))
+
+    if [ "$PASSED" -eq "$TOTAL_TASKS" ]; then
+        RESULT_CLASS="result-success"
+        RESULT_ICON="✓"
+        RESULT_TEXT="LAB PASSED"
+    else
+        RESULT_CLASS="result-failed"
+        RESULT_ICON="✗"
+        RESULT_TEXT="LAB NEEDS ATTENTION"
+    fi
+
+    # ============================================================
+    # RESULT STYLES
+    # ============================================================
+
+    cat <<'HTML'
+<style>
+.validation-pass {
+    margin:6px 0;
+    padding:10px 14px;
+    background:#DCFCE7;
+    color:#166534;
+    border-left:5px solid #22C55E;
+    border-radius:6px;
+    font-weight:600;
+}
+
+.validation-fail {
+    margin:6px 0;
+    padding:10px 14px;
+    background:#FEE2E2;
+    color:#991B1B;
+    border-left:5px solid #EF4444;
+    border-radius:6px;
+    font-weight:600;
+}
+
+.lab-summary {
+    margin-top:25px;
+    padding:28px;
+    border-radius:14px;
+    text-align:center;
+    background:#0f172a;
+    border:2px solid #38bdf8;
+    color:#fff;
+}
+
+.lab-summary-title {
+    font-size:24px;
+    font-weight:700;
+    margin-bottom:20px;
+    color:#38bdf8;
+}
+
+.lab-summary-info {
+    text-align:left;
+    max-width:650px;
+    margin:0 auto 20px auto;
+}
+
+.lab-summary-row {
+    padding:10px 0;
+    border-bottom:1px solid #334155;
+}
+
+.lab-summary-label {
+    font-weight:700;
+    color:#94a3b8;
+    display:inline-block;
+    min-width:110px;
+}
+
+.result-percentage {
+    margin-top:20px;
+    font-size:42px;
+    font-weight:800;
+    color:#38bdf8;
+}
+
+.result-success {
+    margin-top:20px;
+    padding:15px;
+    background:#166534;
+    color:#dcfce7;
+    border:2px solid #22c55e;
+    border-radius:10px;
+    font-size:21px;
+    font-weight:700;
+}
+
+.result-failed {
+    margin-top:20px;
+    padding:15px;
+    background:#991b1b;
+    color:#fee2e2;
+    border:2px solid #ef4444;
+    border-radius:10px;
+    font-size:21px;
+    font-weight:700;
+}
+</style>
+HTML
+
+    # ============================================================
+    # RESULT SUMMARY
+    # ============================================================
+
+    cat <<HTML
+<div class="lab-summary">
+
+<div class="lab-summary-title">LAB RESULT SUMMARY</div>
+
+<div class="lab-summary-info">
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Student:</span>
+<span>$STUDENT_NAME</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Lab:</span>
+<span>$LAB_NAME</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Total Tasks:</span>
+<span>$TOTAL_TASKS</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Passed:</span>
+<span>$PASSED</span>
+</div>
+
+</div>
+
+<div class="result-percentage">$PERCENT%</div>
+
+<div class="$RESULT_CLASS">
+$RESULT_ICON $RESULT_TEXT
+</div>
+
+</div>
+HTML
+}
+#===================================================================
 validate_lab301_gitlab_remoterepo() {
 
     set +e
@@ -21070,3 +21618,2791 @@ $RESULT_ICON $RESULT_TEXT
 HTML
 }
 #==================================================================
+
+validate_lab503_custom_docker_images() {
+
+    set +e
+    set +u
+    set +o pipefail
+
+    echo "<h2>Checking Lab 503 - Creating Custom Docker Images Using docker commit and Dockerfile.</h2>"
+
+    TOTAL_TASKS=95
+    PASSED=0
+
+    LAB_NAME="Lab 503 - Creating Custom Docker Images Using docker commit and Dockerfile"
+    DATE=$(date "+%F %T")
+
+    # CONFIGURATION
+
+    NGINX_IMAGE="nginx:latest"
+
+    COMMIT_CONTAINER="web-commit"
+    COMMIT_TEST_CONTAINER="web-commit-test"
+    DOCKERFILE_CONTAINER="web-dockerfile"
+    DOCKERFILE_V2_CONTAINER="web-dockerfile-v2"
+
+    COMMIT_IMAGE="my-nginx-commit:v1"
+    DOCKERFILE_IMAGE="my-nginx-dockerfile:v1"
+    DOCKERFILE_V2_IMAGE="my-nginx-dockerfile:v2"
+
+    PROJECT_DIR="/opt/docker-lab503"
+    DOCKERFILE="$PROJECT_DIR/Dockerfile"
+
+    APP_CONFIG="/app/config/app.conf"
+    APP_INFO="/app/data/info.txt"
+
+    NGINX_HTML="/usr/share/nginx/html/index.html"
+
+    COMMIT_CONFIG_CONTENT="This is LINOOP’s Docker application version 1.0, running in the development environment"
+    COMMIT_INFO_CONTENT="This is development application data"
+
+    DOCKERFILE_CONFIG_CONTENT="This is LINOOP’s Docker application version 2.0, running in the production environment."
+    DOCKERFILE_INFO_CONTENT="This is production application data"
+
+    ADD_INFO_CONTENT="This file was extracted using Docker ADD"
+
+    # HELPERS
+
+    pass() {
+        echo "<div class='validation-pass'>✓ $1 – Pass</div>"
+        ((PASSED++))
+    }
+
+    fail() {
+        echo "<div class='validation-fail'>✗ $1 – Fail</div>"
+    }
+
+    # TASK 1 - DOWNLOAD AND PREPARE THE BASE NGINX IMAGE
+
+    # 1a - VERIFY DOCKER ENGINE
+
+    if sudo docker info >/dev/null 2>&1; then
+        pass "Task 1a: Docker Engine is installed and running"
+    else
+        fail "Task 1a: Docker Engine is installed and running"
+    fi
+
+    # 1b - VERIFY NGINX IMAGE
+
+    if sudo docker image inspect "$NGINX_IMAGE" >/dev/null 2>&1; then
+        pass "Task 1b: nginx:latest image is available locally"
+    else
+        fail "Task 1b: nginx:latest image is available locally"
+    fi
+
+    # 1c - VERIFY EXPOSED PORT
+
+    if sudo docker image inspect -f '{{json .Config.ExposedPorts}}' "$NGINX_IMAGE" 2>/dev/null | grep -q '80/tcp'; then
+        pass "Task 1c: nginx:latest image exposes container port 80"
+    else
+        fail "Task 1c: nginx:latest image exposes container port 80"
+    fi
+
+
+    # TASK 2 - CREATE AND CONFIGURE THE web-commit CONTAINER
+
+    # 2a - VERIFY CONTAINER STATUS
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$COMMIT_CONTAINER" 2>/dev/null)" = "true" ]; then
+        pass "Task 2a: web-commit container is running"
+    else
+        fail "Task 2a: web-commit container is running"
+    fi
+
+    # 2b - VERIFY BASE IMAGE
+
+    if [ "$(sudo docker inspect -f '{{.Config.Image}}' "$COMMIT_CONTAINER" 2>/dev/null)" = "$NGINX_IMAGE" ]; then
+        pass "Task 2b: web-commit was created using nginx:latest"
+    else
+        fail "Task 2b: web-commit was created using nginx:latest"
+    fi
+
+    # 2c - VERIFY OPERATING SYSTEM INFORMATION
+
+    if sudo docker exec "$COMMIT_CONTAINER" test -s /etc/os-release 2>/dev/null; then
+        pass "Task 2c: Operating system information exists inside web-commit"
+    else
+        fail "Task 2c: Operating system information exists inside web-commit"
+    fi
+
+    # 2d - VERIFY CURL
+
+    if sudo docker exec "$COMMIT_CONTAINER" sh -c "command -v curl" >/dev/null 2>&1; then
+        pass "Task 2d: curl is installed inside web-commit"
+    else
+        fail "Task 2d: curl is installed inside web-commit"
+    fi
+
+    # 2e - VERIFY VIM
+
+    if sudo docker exec "$COMMIT_CONTAINER" sh -c "command -v vim" >/dev/null 2>&1; then
+        pass "Task 2e: vim is installed inside web-commit"
+    else
+        fail "Task 2e: vim is installed inside web-commit"
+    fi
+
+    # 2f - VERIFY PING
+
+    if sudo docker exec "$COMMIT_CONTAINER" sh -c "command -v ping" >/dev/null 2>&1; then
+        pass "Task 2f: ping is installed inside web-commit"
+    else
+        fail "Task 2f: ping is installed inside web-commit"
+    fi
+
+    # 2g - VERIFY APPLICATION DIRECTORIES
+
+    if sudo docker exec "$COMMIT_CONTAINER" sh -c "test -d /app/config && test -d /app/data" 2>/dev/null; then
+        pass "Task 2g: /app/config and /app/data directories exist"
+    else
+        fail "Task 2g: /app/config and /app/data directories exist"
+    fi
+
+    # 2h - VERIFY APP.CONF CONTENT
+
+    if sudo docker exec "$COMMIT_CONTAINER" grep -Fqx "$COMMIT_CONFIG_CONTENT" "$APP_CONFIG" 2>/dev/null; then
+        pass "Task 2h: app.conf contains the required development content"
+    else
+        fail "Task 2h: app.conf contains the required development content"
+    fi
+
+    # 2i - VERIFY INFO.TXT CONTENT
+
+    if sudo docker exec "$COMMIT_CONTAINER" grep -Fqx "$COMMIT_INFO_CONTENT" "$APP_INFO" 2>/dev/null; then
+        pass "Task 2i: info.txt contains the required development content"
+    else
+        fail "Task 2i: info.txt contains the required development content"
+    fi
+
+
+    # TASK 3 - CREATE A CUSTOM NGINX WEB PAGE INSIDE THE CONTAINER
+
+    # 3a - VERIFY INDEX.HTML
+
+    if sudo docker exec "$COMMIT_CONTAINER" test -s "$NGINX_HTML" 2>/dev/null; then
+        pass "Task 3a: Custom index.html exists inside web-commit"
+    else
+        fail "Task 3a: Custom index.html exists inside web-commit"
+    fi
+
+    # 3b - VERIFY MAIN HEADING
+
+    if sudo docker exec "$COMMIT_CONTAINER" grep -Fqx '<h1>Welcome to LINOOP Docker Training</h1>' "$NGINX_HTML" 2>/dev/null; then
+        pass "Task 3b: index.html contains the LINOOP training heading"
+    else
+        fail "Task 3b: index.html contains the LINOOP training heading"
+    fi
+
+    # 3c - VERIFY SECOND HEADING
+
+    if sudo docker exec "$COMMIT_CONTAINER" grep -Fqx '<h2>Custom Docker Image</h2>' "$NGINX_HTML" 2>/dev/null; then
+        pass "Task 3c: index.html contains the Custom Docker Image heading"
+    else
+        fail "Task 3c: index.html contains the Custom Docker Image heading"
+    fi
+
+    # 3d - VERIFY COMMIT MESSAGE
+
+    if sudo docker exec "$COMMIT_CONTAINER" grep -Fqx '<p>This image was created using docker commit.</p>' "$NGINX_HTML" 2>/dev/null; then
+        pass "Task 3d: index.html identifies docker commit as the image creation method"
+    else
+        fail "Task 3d: index.html identifies docker commit as the image creation method"
+    fi
+
+    # 3e - VERIFY TRAINING MESSAGE
+
+    if sudo docker exec "$COMMIT_CONTAINER" grep -Fqx '<p>Docker Training: Linux and DevOps</p>' "$NGINX_HTML" 2>/dev/null; then
+        pass "Task 3e: index.html contains the Docker Training message"
+    else
+        fail "Task 3e: index.html contains the Docker Training message"
+    fi
+
+    # 3f - VERIFY NGINX WEB PAGE
+
+    if sudo docker exec "$COMMIT_CONTAINER" sh -c "curl -fsS http://127.0.0.1/ | grep -q 'Welcome to LINOOP Docker Training'" >/dev/null 2>&1; then
+        pass "Task 3f: Nginx serves the custom page inside web-commit"
+    else
+        fail "Task 3f: Nginx serves the custom page inside web-commit"
+    fi
+
+    # 3g - VERIFY CONTAINER STILL RUNNING
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$COMMIT_CONTAINER" 2>/dev/null)" = "true" ]; then
+        pass "Task 3g: web-commit remains running"
+    else
+        fail "Task 3g: web-commit remains running"
+    fi
+
+
+    # TASK 4 - CREATE A CUSTOM IMAGE USING docker commit
+
+    # 4a - VERIFY COMMITTED IMAGE
+
+    if sudo docker image inspect "$COMMIT_IMAGE" >/dev/null 2>&1; then
+        pass "Task 4a: my-nginx-commit:v1 image exists"
+    else
+        fail "Task 4a: my-nginx-commit:v1 image exists"
+    fi
+
+    # 4b - VERIFY APPLICATION CONFIGURATION FILE IN IMAGE
+
+    if sudo docker run --rm --entrypoint /bin/sh "$COMMIT_IMAGE" -c "test -f $APP_CONFIG" >/dev/null 2>&1; then
+        pass "Task 4b: committed image contains app.conf"
+    else
+        fail "Task 4b: committed image contains app.conf"
+    fi
+
+    # 4c - VERIFY APPLICATION DATA FILE IN IMAGE
+
+    if sudo docker run --rm --entrypoint /bin/sh "$COMMIT_IMAGE" -c "test -f $APP_INFO" >/dev/null 2>&1; then
+        pass "Task 4c: committed image contains info.txt"
+    else
+        fail "Task 4c: committed image contains info.txt"
+    fi
+
+    # 4d - VERIFY CUSTOM HTML PAGE IN IMAGE
+
+    if sudo docker run --rm --entrypoint /bin/sh "$COMMIT_IMAGE" -c "grep -Fq 'Welcome to LINOOP Docker Training' $NGINX_HTML" >/dev/null 2>&1; then
+        pass "Task 4d: committed image contains the custom index.html"
+    else
+        fail "Task 4d: committed image contains the custom index.html"
+    fi
+
+    # 4e - VERIFY INSTALLED PACKAGES IN IMAGE
+
+    if sudo docker run --rm --entrypoint /bin/sh "$COMMIT_IMAGE" -c "command -v curl && command -v vim && command -v ping" >/dev/null 2>&1; then
+        pass "Task 4e: committed image contains curl, vim, and ping"
+    else
+        fail "Task 4e: committed image contains curl, vim, and ping"
+    fi
+
+    # 4f - VERIFY IMAGE HISTORY
+
+    if sudo docker history "$COMMIT_IMAGE" >/dev/null 2>&1; then
+        pass "Task 4f: committed image history is available"
+    else
+        fail "Task 4f: committed image history is available"
+    fi
+
+
+    # TASK 5 - RUN AND VERIFY A CONTAINER FROM THE COMMITTED IMAGE
+
+    # 5a - VERIFY CONTAINER STATUS
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$COMMIT_TEST_CONTAINER" 2>/dev/null)" = "true" ]; then
+        pass "Task 5a: web-commit-test container is running"
+    else
+        fail "Task 5a: web-commit-test container is running"
+    fi
+
+    # 5b - VERIFY IMAGE
+
+    if [ "$(sudo docker inspect -f '{{.Config.Image}}' "$COMMIT_TEST_CONTAINER" 2>/dev/null)" = "$COMMIT_IMAGE" ]; then
+        pass "Task 5b: web-commit-test uses my-nginx-commit:v1"
+    else
+        fail "Task 5b: web-commit-test uses my-nginx-commit:v1"
+    fi
+
+    # 5c - VERIFY PORT MAPPING
+
+    if sudo docker port "$COMMIT_TEST_CONTAINER" 80/tcp 2>/dev/null | grep -Eq "(:|^)8080$"; then
+        pass "Task 5c: host port 8080 is mapped to container port 80"
+    else
+        fail "Task 5c: host port 8080 is mapped to container port 80"
+    fi
+
+    # 5d - VERIFY WEB ACCESS
+
+    if sudo curl -fsS http://127.0.0.1:8080/ 2>/dev/null | grep -q 'Welcome to LINOOP Docker Training'; then
+        pass "Task 5d: custom LINOOP web page is accessible through port 8080"
+    else
+        fail "Task 5d: custom LINOOP web page is accessible through port 8080"
+    fi
+
+    # 5e - VERIFY PACKAGES
+
+    if sudo docker exec "$COMMIT_TEST_CONTAINER" sh -c "command -v curl && command -v vim && command -v ping" >/dev/null 2>&1; then
+        pass "Task 5e: curl, vim, and ping are available in web-commit-test"
+    else
+        fail "Task 5e: curl, vim, and ping are available in web-commit-test"
+    fi
+
+    # 5f - VERIFY DIRECTORIES
+
+    if sudo docker exec "$COMMIT_TEST_CONTAINER" sh -c "test -d /app/config && test -d /app/data" 2>/dev/null; then
+        pass "Task 5f: /app/config and /app/data exist in web-commit-test"
+    else
+        fail "Task 5f: /app/config and /app/data exist in web-commit-test"
+    fi
+
+    # 5g - VERIFY APP.CONF
+
+    if sudo docker exec "$COMMIT_TEST_CONTAINER" grep -Fqx "$COMMIT_CONFIG_CONTENT" "$APP_CONFIG" 2>/dev/null; then
+        pass "Task 5g: app.conf contains the required development content"
+    else
+        fail "Task 5g: app.conf contains the required development content"
+    fi
+
+    # 5h - VERIFY INFO.TXT
+
+    if sudo docker exec "$COMMIT_TEST_CONTAINER" grep -Fqx "$COMMIT_INFO_CONTENT" "$APP_INFO" 2>/dev/null; then
+        pass "Task 5h: info.txt contains the required development content"
+    else
+        fail "Task 5h: info.txt contains the required development content"
+    fi
+
+    # 5i - VERIFY HTML FILE
+
+    if sudo docker exec "$COMMIT_TEST_CONTAINER" grep -Fq 'This image was created using docker commit.' "$NGINX_HTML" 2>/dev/null; then
+        pass "Task 5i: custom index.html is preserved in web-commit-test"
+    else
+        fail "Task 5i: custom index.html is preserved in web-commit-test"
+    fi
+
+
+    # TASK 6 - PREPARE THE DOCKERFILE BUILD CONTEXT
+
+    # 6a - VERIFY PROJECT DIRECTORY
+
+    if [ -d "$PROJECT_DIR" ]; then
+        pass "Task 6a: /opt/docker-lab503 project directory exists"
+    else
+        fail "Task 6a: /opt/docker-lab503 project directory exists"
+    fi
+
+    # 6b - VERIFY CONFIG DIRECTORY
+
+    if [ -d "$PROJECT_DIR/config" ]; then
+        pass "Task 6b: config directory exists in the build context"
+    else
+        fail "Task 6b: config directory exists in the build context"
+    fi
+
+    # 6c - VERIFY FILES DIRECTORY
+
+    if [ -d "$PROJECT_DIR/files" ]; then
+        pass "Task 6c: files directory exists in the build context"
+    else
+        fail "Task 6c: files directory exists in the build context"
+    fi
+
+    # 6d - VERIFY HOST INDEX.HTML
+
+    if sudo grep -Fqx '<h1>Welcome to LINOOP Docker Training</h1>' "$PROJECT_DIR/index.html" 2>/dev/null &&
+       sudo grep -Fqx '<h2>Custom Docker Image</h2>' "$PROJECT_DIR/index.html" 2>/dev/null &&
+       sudo grep -Fqx '<p>This image was created using a Dockerfile.</p>' "$PROJECT_DIR/index.html" 2>/dev/null; then
+        pass "Task 6d: index.html contains the required Dockerfile page content"
+    else
+        fail "Task 6d: index.html contains the required Dockerfile page content"
+    fi
+
+    # 6e - VERIFY APP.CONF
+
+    if sudo grep -Fq "$DOCKERFILE_CONFIG_CONTENT" "$PROJECT_DIR/config/app.conf" 2>/dev/null; then
+        pass "Task 6e: config/app.conf contains the required production content"
+    else
+        fail "Task 6e: config/app.conf contains the required production content"
+    fi
+
+    # 6f - VERIFY INFO.TXT
+
+    if sudo grep -Fqx "$DOCKERFILE_INFO_CONTENT" "$PROJECT_DIR/files/info.txt" 2>/dev/null; then
+        pass "Task 6f: files/info.txt contains the required production content"
+    else
+        fail "Task 6f: files/info.txt contains the required production content"
+    fi
+
+
+    # TASK 7 - CREATE A DOCKERFILE FOR THE CUSTOM NGINX IMAGE
+
+    # 7a - VERIFY DOCKERFILE
+
+    if [ -s "$DOCKERFILE" ]; then
+        pass "Task 7a: Dockerfile exists in /opt/docker-lab503"
+    else
+        fail "Task 7a: Dockerfile exists in /opt/docker-lab503"
+    fi
+
+    # 7b - VERIFY FROM
+
+    if sudo grep -Eq '^FROM[[:space:]]+nginx:latest([[:space:]]|$)' "$DOCKERFILE" 2>/dev/null; then
+        pass "Task 7b: Dockerfile uses nginx:latest as its base image"
+    else
+        fail "Task 7b: Dockerfile uses nginx:latest as its base image"
+    fi
+
+    # 7c - VERIFY ARG
+
+    if sudo grep -Eq '^ARG[[:space:]]+APP_VERSION=1\.0([[:space:]]|$)' "$DOCKERFILE" 2>/dev/null; then
+        pass "Task 7c: Dockerfile defines ARG APP_VERSION with default value 1.0"
+    else
+        fail "Task 7c: Dockerfile defines ARG APP_VERSION with default value 1.0"
+    fi
+
+    # 7d - VERIFY APP_NAME
+
+    if sudo grep -Fq 'APP_NAME=' "$DOCKERFILE" 2>/dev/null &&
+       sudo grep -Fq 'LINOOP Docker Application' "$DOCKERFILE" 2>/dev/null; then
+        pass "Task 7d: Dockerfile defines APP_NAME as LINOOP Docker Application"
+    else
+        fail "Task 7d: Dockerfile defines APP_NAME as LINOOP Docker Application"
+    fi
+
+    # 7e - VERIFY APP_ENV
+
+    if sudo grep -Eq '^ENV[[:space:]]+APP_ENV=Production([[:space:]]|$)' "$DOCKERFILE" 2>/dev/null; then
+        pass "Task 7e: Dockerfile defines APP_ENV as Production"
+    else
+        fail "Task 7e: Dockerfile defines APP_ENV as Production"
+    fi
+
+    # 7f - VERIFY WORKDIR
+
+    if sudo grep -Eq '^WORKDIR[[:space:]]+/app([[:space:]]|$)' "$DOCKERFILE" 2>/dev/null; then
+        pass "Task 7f: Dockerfile sets /app as the working directory"
+    else
+        fail "Task 7f: Dockerfile sets /app as the working directory"
+    fi
+
+    # 7g - VERIFY PACKAGE REPOSITORY UPDATE
+
+    if sudo grep -Eq 'apt[[:space:]]+update' "$DOCKERFILE" 2>/dev/null; then
+        pass "Task 7g: Dockerfile updates package repository information"
+    else
+        fail "Task 7g: Dockerfile updates package repository information"
+    fi
+
+    # 7h - VERIFY PACKAGE INSTALLATION
+
+    if sudo grep -Eq 'apt[[:space:]]+install.*curl.*vim.*iputils-ping|apt-get[[:space:]]+install.*iputils-ping.*curl.*vim' "$DOCKERFILE" 2>/dev/null; then
+        pass "Task 7h: Dockerfile installs curl, vim, and iputils-ping"
+    else
+        fail "Task 7h: Dockerfile installs curl, vim, and iputils-ping"
+    fi
+
+    # 7i - VERIFY PACKAGE CACHE CLEANUP
+
+    if sudo grep -Eq 'rm[[:space:]]+-rf[[:space:]]+/var/lib/apt/lists' "$DOCKERFILE" 2>/dev/null; then
+        pass "Task 7i: Dockerfile removes the package repository cache"
+    else
+        fail "Task 7i: Dockerfile removes the package repository cache"
+    fi
+
+    # 7j - VERIFY APPLICATION DIRECTORIES
+
+    if sudo grep -Eq 'mkdir.*(/app/config|/app/data)' "$DOCKERFILE" 2>/dev/null; then
+        pass "Task 7j: Dockerfile creates application directories"
+    else
+        fail "Task 7j: Dockerfile creates application directories"
+    fi
+
+    # 7k - VERIFY APP.CONF COPY
+
+    if sudo grep -Eq '^COPY[[:space:]]+config/app\.conf[[:space:]]+/app/config/app\.conf' "$DOCKERFILE" 2>/dev/null; then
+        pass "Task 7k: Dockerfile copies config/app.conf to /app/config/app.conf"
+    else
+        fail "Task 7k: Dockerfile copies config/app.conf to /app/config/app.conf"
+    fi
+
+    # 7l - VERIFY INFO.TXT COPY
+
+    if sudo grep -Eq '^COPY[[:space:]]+files/info\.txt[[:space:]]+/app/data/info\.txt' "$DOCKERFILE" 2>/dev/null; then
+        pass "Task 7l: Dockerfile copies files/info.txt to /app/data/info.txt"
+    else
+        fail "Task 7l: Dockerfile copies files/info.txt to /app/data/info.txt"
+    fi
+
+    # 7m - VERIFY INDEX.HTML COPY
+
+    if sudo grep -Eq '^COPY[[:space:]]+index\.html[[:space:]]+/usr/share/nginx/html/index\.html' "$DOCKERFILE" 2>/dev/null; then
+        pass "Task 7m: Dockerfile copies index.html to the Nginx document root"
+    else
+        fail "Task 7m: Dockerfile copies index.html to the Nginx document root"
+    fi
+
+    # 7n - VERIFY EXPOSE
+
+    if sudo grep -Eq '^EXPOSE[[:space:]]+80([[:space:]]|$)' "$DOCKERFILE" 2>/dev/null; then
+        pass "Task 7n: Dockerfile exposes container port 80"
+    else
+        fail "Task 7n: Dockerfile exposes container port 80"
+    fi
+
+    # 7o - VERIFY CMD
+
+    if sudo grep -Eq '^CMD.*nginx.*-g.*daemon off' "$DOCKERFILE" 2>/dev/null; then
+        pass "Task 7o: Dockerfile configures Nginx to run in the foreground"
+    else
+        fail "Task 7o: Dockerfile configures Nginx to run in the foreground"
+    fi
+
+
+    # TASK 8 - BUILD THE CUSTOM IMAGE USING DOCKERFILE
+
+    # 8a - VERIFY IMAGE
+
+    if sudo docker image inspect "$DOCKERFILE_IMAGE" >/dev/null 2>&1; then
+        pass "Task 8a: my-nginx-dockerfile:v1 image exists"
+    else
+        fail "Task 8a: my-nginx-dockerfile:v1 image exists"
+    fi
+
+    # 8b - VERIFY WORKDIR
+
+    if [ "$(sudo docker image inspect -f '{{.Config.WorkingDir}}' "$DOCKERFILE_IMAGE" 2>/dev/null)" = "/app" ]; then
+        pass "Task 8b: image working directory is /app"
+    else
+        fail "Task 8b: image working directory is /app"
+    fi
+
+    # 8c - VERIFY APP_NAME
+
+    if sudo docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$DOCKERFILE_IMAGE" 2>/dev/null | grep -Fxq 'APP_NAME=LINOOP Docker Application'; then
+        pass "Task 8c: image defines APP_NAME environment variable"
+    else
+        fail "Task 8c: image defines APP_NAME environment variable"
+    fi
+
+    # 8d - VERIFY APP_ENV
+
+    if sudo docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$DOCKERFILE_IMAGE" 2>/dev/null | grep -Fxq 'APP_ENV=Production'; then
+        pass "Task 8d: image defines APP_ENV=Production"
+    else
+        fail "Task 8d: image defines APP_ENV=Production"
+    fi
+
+    # 8e - VERIFY CMD
+
+    if sudo docker image inspect -f '{{json .Config.Cmd}}' "$DOCKERFILE_IMAGE" 2>/dev/null | grep -q 'daemon off'; then
+        pass "Task 8e: image default command starts Nginx in the foreground"
+    else
+        fail "Task 8e: image default command starts Nginx in the foreground"
+    fi
+
+    # 8f - VERIFY EXPOSED PORT
+
+    if sudo docker image inspect -f '{{json .Config.ExposedPorts}}' "$DOCKERFILE_IMAGE" 2>/dev/null | grep -q '80/tcp'; then
+        pass "Task 8f: image exposes container port 80"
+    else
+        fail "Task 8f: image exposes container port 80"
+    fi
+
+    # 8g - VERIFY IMAGE HISTORY
+
+    if sudo docker history "$DOCKERFILE_IMAGE" >/dev/null 2>&1; then
+        pass "Task 8g: Dockerfile-based image history is available"
+    else
+        fail "Task 8g: Dockerfile-based image history is available"
+    fi
+
+
+    # TASK 9 - RUN AND VERIFY A CONTAINER FROM THE DOCKERFILE IMAGE
+
+    # 9a - VERIFY CONTAINER STATUS
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$DOCKERFILE_CONTAINER" 2>/dev/null)" = "true" ]; then
+        pass "Task 9a: web-dockerfile container is running"
+    else
+        fail "Task 9a: web-dockerfile container is running"
+    fi
+
+    # 9b - VERIFY IMAGE
+
+    if [ "$(sudo docker inspect -f '{{.Config.Image}}' "$DOCKERFILE_CONTAINER" 2>/dev/null)" = "$DOCKERFILE_IMAGE" ]; then
+        pass "Task 9b: web-dockerfile uses my-nginx-dockerfile:v1"
+    else
+        fail "Task 9b: web-dockerfile uses my-nginx-dockerfile:v1"
+    fi
+
+    # 9c - VERIFY PORT MAPPING
+
+    if sudo docker port "$DOCKERFILE_CONTAINER" 80/tcp 2>/dev/null | grep -Eq "(:|^)8081$"; then
+        pass "Task 9c: host port 8081 is mapped to container port 80"
+    else
+        fail "Task 9c: host port 8081 is mapped to container port 80"
+    fi
+
+    # 9d - VERIFY WEB PAGE
+
+    if sudo curl -fsS http://127.0.0.1:8081/ 2>/dev/null | grep -q 'This image was created using a Dockerfile.'; then
+        pass "Task 9d: custom Dockerfile web page is accessible through port 8081"
+    else
+        fail "Task 9d: custom Dockerfile web page is accessible through port 8081"
+    fi
+
+    # 9e - VERIFY WORKING DIRECTORY
+
+    if [ "$(sudo docker exec "$DOCKERFILE_CONTAINER" pwd 2>/dev/null)" = "/app" ]; then
+        pass "Task 9e: web-dockerfile working directory is /app"
+    else
+        fail "Task 9e: web-dockerfile working directory is /app"
+    fi
+
+    # 9f - VERIFY APP_NAME
+
+    if sudo docker exec "$DOCKERFILE_CONTAINER" sh -c '[ "$APP_NAME" = "LINOOP Docker Application" ]' >/dev/null 2>&1; then
+        pass "Task 9f: APP_NAME is available inside web-dockerfile"
+    else
+        fail "Task 9f: APP_NAME is available inside web-dockerfile"
+    fi
+
+    # 9g - VERIFY APP_ENV
+
+    if sudo docker exec "$DOCKERFILE_CONTAINER" sh -c '[ "$APP_ENV" = "Production" ]' >/dev/null 2>&1; then
+        pass "Task 9g: APP_ENV is available inside web-dockerfile"
+    else
+        fail "Task 9g: APP_ENV is available inside web-dockerfile"
+    fi
+
+    # 9h - VERIFY PACKAGES
+
+    if sudo docker exec "$DOCKERFILE_CONTAINER" sh -c "command -v curl && command -v vim && command -v ping" >/dev/null 2>&1; then
+        pass "Task 9h: curl, vim, and ping are installed in web-dockerfile"
+    else
+        fail "Task 9h: curl, vim, and ping are installed in web-dockerfile"
+    fi
+
+    # 9i - VERIFY DIRECTORIES
+
+    if sudo docker exec "$DOCKERFILE_CONTAINER" sh -c "test -d /app/config && test -d /app/data" 2>/dev/null; then
+        pass "Task 9i: /app/config and /app/data exist in web-dockerfile"
+    else
+        fail "Task 9i: /app/config and /app/data exist in web-dockerfile"
+    fi
+
+    # 9j - VERIFY APP.CONF
+
+    if sudo docker exec "$DOCKERFILE_CONTAINER" grep -Fq "$DOCKERFILE_CONFIG_CONTENT" "$APP_CONFIG" 2>/dev/null; then
+        pass "Task 9j: app.conf contains the required production content"
+    else
+        fail "Task 9j: app.conf contains the required production content"
+    fi
+
+    # 9k - VERIFY INFO.TXT
+
+    if sudo docker exec "$DOCKERFILE_CONTAINER" grep -Fqx "$DOCKERFILE_INFO_CONTENT" "$APP_INFO" 2>/dev/null; then
+        pass "Task 9k: info.txt contains the required production content"
+    else
+        fail "Task 9k: info.txt contains the required production content"
+    fi
+
+    # 9l - VERIFY INDEX.HTML
+
+    if sudo docker exec "$DOCKERFILE_CONTAINER" grep -Fqx '<p>This image was created using a Dockerfile.</p>' "$NGINX_HTML" 2>/dev/null; then
+        pass "Task 9l: index.html contains the Dockerfile-based page content"
+    else
+        fail "Task 9l: index.html contains the Dockerfile-based page content"
+    fi
+
+
+    # TASK 10 - USE ADD TO EXTRACT A LOCAL ARCHIVE DURING IMAGE BUILD
+
+    # 10a - VERIFY ARCHIVE DIRECTORY
+
+    if [ -d "$PROJECT_DIR/archive-data" ]; then
+        pass "Task 10a: archive-data directory exists in the project directory"
+    else
+        fail "Task 10a: archive-data directory exists in the project directory"
+    fi
+
+    # 10b - VERIFY ADD-INFO.TXT CONTENT
+
+    if grep -Fqx "$ADD_INFO_CONTENT" "$PROJECT_DIR/archive-data/add-info.txt" 2>/dev/null; then
+        pass "Task 10b: archive-data/add-info.txt contains the required content"
+    else
+        fail "Task 10b: archive-data/add-info.txt contains the required content"
+    fi
+
+    # 10c - VERIFY ARCHIVE FILE
+
+    if [ -s "$PROJECT_DIR/app-data.tar.gz" ]; then
+        pass "Task 10c: app-data.tar.gz exists in the project directory"
+    else
+        fail "Task 10c: app-data.tar.gz exists in the project directory"
+    fi
+
+    # 10d - VERIFY ADD INSTRUCTION
+
+    if sudo grep -Eq '^ADD[[:space:]]+app-data\.tar\.gz[[:space:]]+/app/data/?([[:space:]]|$)' "$DOCKERFILE" 2>/dev/null; then
+        pass "Task 10d: Dockerfile uses ADD to extract app-data.tar.gz into /app/data"
+    else
+        fail "Task 10d: Dockerfile uses ADD to extract app-data.tar.gz into /app/data"
+    fi
+
+    # 10e - VERIFY V2 IMAGE
+
+    if sudo docker image inspect "$DOCKERFILE_V2_IMAGE" >/dev/null 2>&1; then
+        pass "Task 10e: my-nginx-dockerfile:v2 image exists"
+    else
+        fail "Task 10e: my-nginx-dockerfile:v2 image exists"
+    fi
+
+    # 10f - VERIFY V2 CONTAINER
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$DOCKERFILE_V2_CONTAINER" 2>/dev/null)" = "true" ]; then
+        pass "Task 10f: web-dockerfile-v2 container is running"
+    else
+        fail "Task 10f: web-dockerfile-v2 container is running"
+    fi
+
+    # 10g - VERIFY V2 PORT MAPPING
+
+    if sudo docker port "$DOCKERFILE_V2_CONTAINER" 80/tcp 2>/dev/null | grep -Eq "(:|^)8082$"; then
+        pass "Task 10g: host port 8082 is mapped to container port 80"
+    else
+        fail "Task 10g: host port 8082 is mapped to container port 80"
+    fi
+
+    # 10h - VERIFY EXTRACTED FILE CONTENT
+
+    if sudo docker exec "$DOCKERFILE_V2_CONTAINER" grep -Fqx "$ADD_INFO_CONTENT" /app/data/archive-data/add-info.txt 2>/dev/null; then
+        pass "Task 10h: ADD extracted add-info.txt with the required content"
+    else
+        fail "Task 10h: ADD extracted add-info.txt with the required content"
+    fi
+
+    # 10i - VERIFY EXTRACTED FILE
+
+    if sudo docker exec "$DOCKERFILE_V2_CONTAINER" test -s /app/data/archive-data/add-info.txt 2>/dev/null; then
+        pass "Task 10i: extracted add-info.txt exists inside web-dockerfile-v2"
+    else
+        fail "Task 10i: extracted add-info.txt exists inside web-dockerfile-v2"
+    fi
+
+    # 10j - VERIFY WEB APPLICATION
+
+    if sudo curl -fsS http://127.0.0.1:8082/ 2>/dev/null | grep -q 'Welcome to LINOOP Docker Training'; then
+        pass "Task 10j: web-dockerfile-v2 application is accessible through port 8082"
+    else
+        fail "Task 10j: web-dockerfile-v2 application is accessible through port 8082"
+    fi
+
+
+    # TASK 11 - FINAL CONTAINER AND WEB APPLICATION VERIFICATION
+
+    # 11a - VERIFY web-commit
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$COMMIT_CONTAINER" 2>/dev/null)" = "true" ]; then
+        pass "Task 11a: web-commit container is running"
+    else
+        fail "Task 11a: web-commit container is running"
+    fi
+
+    # 11b - VERIFY web-commit-test
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$COMMIT_TEST_CONTAINER" 2>/dev/null)" = "true" ]; then
+        pass "Task 11b: web-commit-test container is running"
+    else
+        fail "Task 11b: web-commit-test container is running"
+    fi
+
+    # 11c - VERIFY web-dockerfile
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$DOCKERFILE_CONTAINER" 2>/dev/null)" = "true" ]; then
+        pass "Task 11c: web-dockerfile container is running"
+    else
+        fail "Task 11c: web-dockerfile container is running"
+    fi
+
+    # 11d - VERIFY web-dockerfile-v2
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$DOCKERFILE_V2_CONTAINER" 2>/dev/null)" = "true" ]; then
+        pass "Task 11d: web-dockerfile-v2 container is running"
+    else
+        fail "Task 11d: web-dockerfile-v2 container is running"
+    fi
+
+    # 11e - VERIFY PORT 8080
+
+    if sudo docker port "$COMMIT_TEST_CONTAINER" 80/tcp 2>/dev/null | grep -Eq "(:|^)8080$"; then
+        pass "Task 11e: web-commit-test publishes host port 8080"
+    else
+        fail "Task 11e: web-commit-test publishes host port 8080"
+    fi
+
+    # 11f - VERIFY PORT 8081
+
+    if sudo docker port "$DOCKERFILE_CONTAINER" 80/tcp 2>/dev/null | grep -Eq "(:|^)8081$"; then
+        pass "Task 11f: web-dockerfile publishes host port 8081"
+    else
+        fail "Task 11f: web-dockerfile publishes host port 8081"
+    fi
+
+    # 11g - VERIFY PORT 8082
+
+    if sudo docker port "$DOCKERFILE_V2_CONTAINER" 80/tcp 2>/dev/null | grep -Eq "(:|^)8082$"; then
+        pass "Task 11g: web-dockerfile-v2 publishes host port 8082"
+    else
+        fail "Task 11g: web-dockerfile-v2 publishes host port 8082"
+    fi
+
+    # 11h - VERIFY WEB APPLICATION ON PORT 8080
+
+    if sudo curl -fsS http://127.0.0.1:8080/ 2>/dev/null | grep -q 'Welcome to LINOOP Docker Training'; then
+        pass "Task 11h: web application responds through host port 8080"
+    else
+        fail "Task 11h: web application responds through host port 8080"
+    fi
+
+    # 11i - VERIFY WEB APPLICATION ON PORT 8081
+
+    if sudo curl -fsS http://127.0.0.1:8081/ 2>/dev/null | grep -q 'Welcome to LINOOP Docker Training'; then
+        pass "Task 11i: web application responds through host port 8081"
+    else
+        fail "Task 11i: web application responds through host port 8081"
+    fi
+
+    # 11j - VERIFY WEB APPLICATION ON PORT 8082
+
+    if sudo curl -fsS http://127.0.0.1:8082/ 2>/dev/null | grep -q 'Welcome to LINOOP Docker Training'; then
+        pass "Task 11j: web application responds through host port 8082"
+    else
+        fail "Task 11j: web application responds through host port 8082"
+    fi
+
+    # 11k - VERIFY ALL CUSTOM IMAGES
+
+    if sudo docker image inspect "$COMMIT_IMAGE" "$DOCKERFILE_IMAGE" "$DOCKERFILE_V2_IMAGE" >/dev/null 2>&1; then
+        pass "Task 11k: all three custom images are available locally"
+    else
+        fail "Task 11k: all three custom images are available locally"
+    fi
+
+    # ============================================================
+    # SUMMARY
+    # ============================================================
+
+    PERCENT=$((PASSED * 100 / TOTAL_TASKS))
+
+    if [ "$PASSED" -eq "$TOTAL_TASKS" ]; then
+        RESULT_CLASS="result-success"
+        RESULT_ICON="✓"
+        RESULT_TEXT="LAB PASSED"
+    else
+        RESULT_CLASS="result-failed"
+        RESULT_ICON="✗"
+        RESULT_TEXT="LAB NEEDS ATTENTION"
+    fi
+
+    # ============================================================
+    # RESULT STYLES
+    # ============================================================
+
+    cat <<'HTML'
+<style>
+.validation-pass {
+    margin:6px 0;
+    padding:10px 14px;
+    background:#DCFCE7;
+    color:#166534;
+    border-left:5px solid #22C55E;
+    border-radius:6px;
+    font-weight:600;
+}
+
+.validation-fail {
+    margin:6px 0;
+    padding:10px 14px;
+    background:#FEE2E2;
+    color:#991B1B;
+    border-left:5px solid #EF4444;
+    border-radius:6px;
+    font-weight:600;
+}
+
+.lab-summary {
+    margin-top:25px;
+    padding:28px;
+    border-radius:14px;
+    text-align:center;
+    background:#0f172a;
+    border:2px solid #38bdf8;
+    color:#fff;
+}
+
+.lab-summary-title {
+    font-size:24px;
+    font-weight:700;
+    margin-bottom:20px;
+    color:#38bdf8;
+}
+
+.lab-summary-info {
+    text-align:left;
+    max-width:650px;
+    margin:0 auto 20px auto;
+}
+
+.lab-summary-row {
+    padding:10px 0;
+    border-bottom:1px solid #334155;
+}
+
+.lab-summary-label {
+    font-weight:700;
+    color:#94a3b8;
+    display:inline-block;
+    min-width:110px;
+}
+
+.result-percentage {
+    margin-top:20px;
+    font-size:42px;
+    font-weight:800;
+    color:#38bdf8;
+}
+
+.result-success {
+    margin-top:20px;
+    padding:15px;
+    background:#166534;
+    color:#dcfce7;
+    border:2px solid #22c55e;
+    border-radius:10px;
+    font-size:21px;
+    font-weight:700;
+}
+
+.result-failed {
+    margin-top:20px;
+    padding:15px;
+    background:#991b1b;
+    color:#fee2e2;
+    border:2px solid #ef4444;
+    border-radius:10px;
+    font-size:21px;
+    font-weight:700;
+}
+</style>
+HTML
+
+    # ============================================================
+    # RESULT SUMMARY
+    # ============================================================
+
+    cat <<HTML
+<div class="lab-summary">
+
+<div class="lab-summary-title">LAB RESULT SUMMARY</div>
+
+<div class="lab-summary-info">
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Student:</span>
+<span>$STUDENT_NAME</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Lab:</span>
+<span>$LAB_NAME</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Total Tasks:</span>
+<span>$TOTAL_TASKS</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Passed:</span>
+<span>$PASSED</span>
+</div>
+
+</div>
+
+<div class="result-percentage">$PERCENT%</div>
+
+<div class="$RESULT_CLASS">
+$RESULT_ICON $RESULT_TEXT
+</div>
+
+</div>
+HTML
+}
+#======================================================================
+
+validate_lab504_docker_networking() {
+
+    set +e
+    set +u
+    set +o pipefail
+
+    echo "<h2>Checking Lab 504 - Docker Networking and Container Communication.</h2>"
+
+    TOTAL_TASKS=63
+    PASSED=0
+
+    LAB_NAME="Lab 504 - Docker Networking and Container Communication"
+    DATE=$(date "+%F %T")
+
+    # CONFIGURATION
+
+    FRONTEND_NET="frontend-net"
+    BACKEND_NET="backend-net"
+    WEB_NET="web-net"
+
+    WEB1="web1"
+    WEB2="web2"
+
+    APP1="app1"
+    APP2="app2"
+
+    NGINX1="nginx-web1"
+    NGINX2="nginx-web2"
+
+    # HELPERS
+
+    pass() {
+        echo "<div class='validation-pass'>✓ $1 – Pass</div>"
+        ((PASSED++))
+    }
+
+    fail() {
+        echo "<div class='validation-fail'>✗ $1 – Fail</div>"
+    }
+
+    # TASK 1 - LIST AND INSPECT EXISTING DOCKER NETWORKS
+
+    # 1a - VERIFY DOCKER ENGINE
+
+    if sudo docker info >/dev/null 2>&1; then
+        pass "Task 1a: Docker Engine is installed and running"
+    else
+        fail "Task 1a: Docker Engine is installed and running"
+    fi
+
+    # 1b - VERIFY DEFAULT BRIDGE NETWORK
+
+    if sudo docker network inspect bridge >/dev/null 2>&1; then
+        pass "Task 1b: Default bridge network exists"
+    else
+        fail "Task 1b: Default bridge network exists"
+    fi
+
+    # 1c - VERIFY DEFAULT HOST NETWORK
+
+    if sudo docker network inspect host >/dev/null 2>&1; then
+        pass "Task 1c: Default host network exists"
+    else
+        fail "Task 1c: Default host network exists"
+    fi
+
+    # 1d - VERIFY DEFAULT NONE NETWORK
+
+    if sudo docker network inspect none >/dev/null 2>&1; then
+        pass "Task 1d: Default none network exists"
+    else
+        fail "Task 1d: Default none network exists"
+    fi
+
+    # 1e - VERIFY DEFAULT NETWORK DRIVERS
+
+    if [ "$(sudo docker network inspect -f '{{.Driver}}' bridge 2>/dev/null)" = "bridge" ] &&
+       [ "$(sudo docker network inspect -f '{{.Driver}}' host 2>/dev/null)" = "host" ] &&
+       [ "$(sudo docker network inspect -f '{{.Driver}}' none 2>/dev/null)" = "null" ]; then
+        pass "Task 1e: Default bridge, host, and none networks use their correct drivers"
+    else
+        fail "Task 1e: Default bridge, host, and none networks use their correct drivers"
+    fi
+
+
+    # TASK 2 - CREATE AND INSPECT frontend-net
+
+    # 2a - VERIFY NETWORK
+
+    if sudo docker network inspect "$FRONTEND_NET" >/dev/null 2>&1; then
+        pass "Task 2a: frontend-net network exists"
+    else
+        fail "Task 2a: frontend-net network exists"
+    fi
+
+    # 2b - VERIFY NETWORK DRIVER
+
+    if [ "$(sudo docker network inspect -f '{{.Driver}}' "$FRONTEND_NET" 2>/dev/null)" = "bridge" ]; then
+        pass "Task 2b: frontend-net uses the bridge driver"
+    else
+        fail "Task 2b: frontend-net uses the bridge driver"
+    fi
+
+    # 2c - VERIFY SUBNET
+
+    if sudo docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}}{{end}}' "$FRONTEND_NET" 2>/dev/null | grep -q '[0-9]'; then
+        pass "Task 2c: frontend-net has a subnet configured"
+    else
+        fail "Task 2c: frontend-net has a subnet configured"
+    fi
+
+    # 2d - VERIFY GATEWAY
+
+    if sudo docker network inspect -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}' "$FRONTEND_NET" 2>/dev/null | grep -q '[0-9]'; then
+        pass "Task 2d: frontend-net has a gateway configured"
+    else
+        fail "Task 2d: frontend-net has a gateway configured"
+    fi
+
+
+    # TASK 3 - DEPLOY CONTAINERS ON frontend-net
+
+    # 3a - VERIFY WEB1 STATUS
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$WEB1" 2>/dev/null)" = "true" ]; then
+        pass "Task 3a: web1 container is running"
+    else
+        fail "Task 3a: web1 container is running"
+    fi
+
+    # 3b - VERIFY WEB2 STATUS
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$WEB2" 2>/dev/null)" = "true" ]; then
+        pass "Task 3b: web2 container is running"
+    else
+        fail "Task 3b: web2 container is running"
+    fi
+
+    # 3c - VERIFY WEB1 NETWORK ATTACHMENT
+
+    if sudo docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$FRONTEND_NET" 2>/dev/null | grep -qw "$WEB1"; then
+        pass "Task 3c: web1 is connected to frontend-net"
+    else
+        fail "Task 3c: web1 is connected to frontend-net"
+    fi
+
+    # 3d - VERIFY WEB2 NETWORK ATTACHMENT
+
+    if sudo docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$FRONTEND_NET" 2>/dev/null | grep -qw "$WEB2"; then
+        pass "Task 3d: web2 is connected to frontend-net"
+    else
+        fail "Task 3d: web2 is connected to frontend-net"
+    fi
+
+    # 3e - VERIFY WEB1 IP ADDRESS
+
+    WEB1_IP=$(sudo docker inspect -f "{{with index .NetworkSettings.Networks \"$FRONTEND_NET\"}}{{.IPAddress}}{{end}}" "$WEB1" 2>/dev/null)
+
+    if [ -n "$WEB1_IP" ]; then
+        pass "Task 3e: web1 has an IP address assigned on frontend-net"
+    else
+        fail "Task 3e: web1 has an IP address assigned on frontend-net"
+    fi
+
+    # 3f - VERIFY WEB2 IP ADDRESS
+
+    WEB2_IP=$(sudo docker inspect -f "{{with index .NetworkSettings.Networks \"$FRONTEND_NET\"}}{{.IPAddress}}{{end}}" "$WEB2" 2>/dev/null)
+
+    if [ -n "$WEB2_IP" ]; then
+        pass "Task 3f: web2 has an IP address assigned on frontend-net"
+    else
+        fail "Task 3f: web2 has an IP address assigned on frontend-net"
+    fi
+
+
+    # TASK 4 - VERIFY CONTAINER-TO-CONTAINER COMMUNICATION USING IP ADDRESSES
+
+    # 4a - VERIFY WEB2 NGINX SERVICE USING ITS IP
+
+    if [ -n "$WEB2_IP" ] && sudo docker exec "$WEB1" sh -c "command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1" >/dev/null 2>&1; then
+        if sudo docker exec "$WEB1" sh -c "curl -fsS --connect-timeout 5 http://$WEB2_IP >/dev/null 2>&1 || wget -q -T 5 -O /dev/null http://$WEB2_IP >/dev/null 2>&1"; then
+            pass "Task 4a: web1 can access the Nginx service on web2 using its IP address"
+        else
+            fail "Task 4a: web1 can access the Nginx service on web2 using its IP address"
+        fi
+    else
+        fail "Task 4a: web1 can access the Nginx service on web2 using its IP address"
+    fi
+
+    # 4b - VERIFY WEB1 NGINX SERVICE USING ITS IP
+
+    if [ -n "$WEB1_IP" ] && sudo docker exec "$WEB2" sh -c "command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1" >/dev/null 2>&1; then
+        if sudo docker exec "$WEB2" sh -c "curl -fsS --connect-timeout 5 http://$WEB1_IP >/dev/null 2>&1 || wget -q -T 5 -O /dev/null http://$WEB1_IP >/dev/null 2>&1"; then
+            pass "Task 4b: web2 can access the Nginx service on web1 using its IP address"
+        else
+            fail "Task 4b: web2 can access the Nginx service on web1 using its IP address"
+        fi
+    else
+        fail "Task 4b: web2 can access the Nginx service on web1 using its IP address"
+    fi
+
+
+    # TASK 5 - VERIFY CONTAINER NAME RESOLUTION ON frontend-net
+
+    # 5a - VERIFY WEB2 NAME RESOLUTION
+
+    if sudo docker exec "$WEB1" getent hosts "$WEB2" >/dev/null 2>&1; then
+        pass "Task 5a: web1 can resolve web2 using its container name"
+    else
+        fail "Task 5a: web1 can resolve web2 using its container name"
+    fi
+
+    # 5b - VERIFY WEB1 NAME RESOLUTION
+
+    if sudo docker exec "$WEB2" getent hosts "$WEB1" >/dev/null 2>&1; then
+        pass "Task 5b: web2 can resolve web1 using its container name"
+    else
+        fail "Task 5b: web2 can resolve web1 using its container name"
+    fi
+
+    # 5c - VERIFY HTTP ACCESS USING CONTAINER NAME
+
+    if sudo docker exec "$WEB1" sh -c "curl -fsS --connect-timeout 5 http://$WEB2 >/dev/null 2>&1 || wget -q -T 5 -O /dev/null http://$WEB2 >/dev/null 2>&1"; then
+        pass "Task 5c: web1 can access web2 using its container name"
+    else
+        fail "Task 5c: web1 can access web2 using its container name"
+    fi
+
+
+    # TASK 6 - CREATE backend-net AND DEPLOY CONTAINERS
+
+    # 6a - VERIFY BACKEND NETWORK
+
+    if sudo docker network inspect "$BACKEND_NET" >/dev/null 2>&1; then
+        pass "Task 6a: backend-net network exists"
+    else
+        fail "Task 6a: backend-net network exists"
+    fi
+
+    # 6b - VERIFY BACKEND NETWORK DRIVER
+
+    if [ "$(sudo docker network inspect -f '{{.Driver}}' "$BACKEND_NET" 2>/dev/null)" = "bridge" ]; then
+        pass "Task 6b: backend-net uses the bridge driver"
+    else
+        fail "Task 6b: backend-net uses the bridge driver"
+    fi
+
+    # 6c - VERIFY BACKEND SUBNET
+
+    if sudo docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}}{{end}}' "$BACKEND_NET" 2>/dev/null | grep -q '[0-9]'; then
+        pass "Task 6c: backend-net has a subnet configured"
+    else
+        fail "Task 6c: backend-net has a subnet configured"
+    fi
+
+    # 6d - VERIFY APP1 STATUS
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$APP1" 2>/dev/null)" = "true" ]; then
+        pass "Task 6d: app1 container is running"
+    else
+        fail "Task 6d: app1 container is running"
+    fi
+
+    # 6e - VERIFY APP2 STATUS
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$APP2" 2>/dev/null)" = "true" ]; then
+        pass "Task 6e: app2 container is running"
+    else
+        fail "Task 6e: app2 container is running"
+    fi
+
+    # 6f - VERIFY APP1 NETWORK ATTACHMENT
+
+    if sudo docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$BACKEND_NET" 2>/dev/null | grep -qw "$APP1"; then
+        pass "Task 6f: app1 is connected to backend-net"
+    else
+        fail "Task 6f: app1 is connected to backend-net"
+    fi
+
+    # 6g - VERIFY APP2 NETWORK ATTACHMENT
+
+    if sudo docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$BACKEND_NET" 2>/dev/null | grep -qw "$APP2"; then
+        pass "Task 6g: app2 is connected to backend-net"
+    else
+        fail "Task 6g: app2 is connected to backend-net"
+    fi
+
+    # 6h - VERIFY APP CONTAINER IP ADDRESSES
+
+    APP1_IP=$(sudo docker inspect -f "{{with index .NetworkSettings.Networks \"$BACKEND_NET\"}}{{.IPAddress}}{{end}}" "$APP1" 2>/dev/null)
+    APP2_IP=$(sudo docker inspect -f "{{with index .NetworkSettings.Networks \"$BACKEND_NET\"}}{{.IPAddress}}{{end}}" "$APP2" 2>/dev/null)
+
+    if [ -n "$APP1_IP" ] && [ -n "$APP2_IP" ]; then
+        pass "Task 6h: app1 and app2 have IP addresses on backend-net"
+    else
+        fail "Task 6h: app1 and app2 have IP addresses on backend-net"
+    fi
+
+
+    # TASK 7 - VERIFY NETWORK COMMUNICATION AND ISOLATION
+
+    # 7a - VERIFY APP1 CAN COMMUNICATE WITH APP2
+
+    if sudo docker exec "$APP1" ping -c 1 -W 2 "$APP2" >/dev/null 2>&1; then
+        pass "Task 7a: app1 can communicate with app2 using its container name"
+    else
+        fail "Task 7a: app1 can communicate with app2 using its container name"
+    fi
+
+    # 7b - VERIFY APP2 CAN COMMUNICATE WITH APP1
+
+    if sudo docker exec "$APP2" ping -c 1 -W 2 "$APP1" >/dev/null 2>&1; then
+        pass "Task 7b: app2 can communicate with app1 using its container name"
+    else
+        fail "Task 7b: app2 can communicate with app1 using its container name"
+    fi
+
+    # 7c - VERIFY NETWORK ISOLATION BETWEEN web2 AND app1
+
+    if ! sudo docker exec "$WEB2" getent hosts "$APP1" >/dev/null 2>&1; then
+        pass "Task 7c: web2 cannot resolve app1 while attached only to frontend-net"
+    else
+        fail "Task 7c: web2 cannot resolve app1 while attached only to frontend-net"
+    fi
+
+
+    # TASK 8 - CONNECT web1 TO AN ADDITIONAL NETWORK
+
+    # 8a - VERIFY WEB1 FRONTEND ATTACHMENT
+
+    if sudo docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$FRONTEND_NET" 2>/dev/null | grep -qw "$WEB1"; then
+        pass "Task 8a: web1 remains connected to frontend-net"
+    else
+        fail "Task 8a: web1 remains connected to frontend-net"
+    fi
+
+    # 8b - VERIFY WEB1 BACKEND ATTACHMENT
+
+    if sudo docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$BACKEND_NET" 2>/dev/null | grep -qw "$WEB1"; then
+        pass "Task 8b: web1 is connected to backend-net"
+    else
+        fail "Task 8b: web1 is connected to backend-net"
+    fi
+
+    # 8c - VERIFY WEB1 HAS TWO IP ADDRESSES
+
+    WEB1_BACKEND_IP=$(sudo docker inspect -f "{{with index .NetworkSettings.Networks \"$BACKEND_NET\"}}{{.IPAddress}}{{end}}" "$WEB1" 2>/dev/null)
+
+    if [ -n "$WEB1_IP" ] && [ -n "$WEB1_BACKEND_IP" ]; then
+        pass "Task 8c: web1 has separate IP addresses on frontend-net and backend-net"
+    else
+        fail "Task 8c: web1 has separate IP addresses on frontend-net and backend-net"
+    fi
+
+    # 8d - VERIFY WEB1 CAN RESOLVE APP1
+
+    if sudo docker exec "$WEB1" getent hosts "$APP1" >/dev/null 2>&1; then
+        pass "Task 8d: web1 can resolve app1 through backend-net"
+    else
+        fail "Task 8d: web1 can resolve app1 through backend-net"
+    fi
+
+    # 8e - VERIFY APP1 CAN REACH WEB1
+
+    if sudo docker exec "$APP1" ping -c 1 -W 2 "$WEB1" >/dev/null 2>&1; then
+        pass "Task 8e: web1 and app1 can communicate through backend-net"
+    else
+        fail "Task 8e: web1 and app1 can communicate through backend-net"
+    fi
+
+
+    # TASK 9 - DISCONNECT AND RECONNECT web1 TO A NETWORK
+
+    # 9a - VERIFY WEB1 IS CONNECTED TO FRONTEND-NET
+
+    if sudo docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$FRONTEND_NET" 2>/dev/null | grep -qw "$WEB1"; then
+        pass "Task 9a: web1 remains connected to frontend-net"
+    else
+        fail "Task 9a: web1 remains connected to frontend-net"
+    fi
+
+    # 9b - VERIFY WEB1 IS RECONNECTED TO BACKEND-NET
+
+    if sudo docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$BACKEND_NET" 2>/dev/null | grep -qw "$WEB1"; then
+        pass "Task 9b: web1 is reconnected to backend-net"
+    else
+        fail "Task 9b: web1 is reconnected to backend-net"
+    fi
+
+    # 9c - VERIFY COMMUNICATION AFTER RECONNECTION
+
+    if sudo docker exec "$WEB1" getent hosts "$APP1" >/dev/null 2>&1; then
+        pass "Task 9c: web1 can resolve app1 after reconnection"
+    else
+        fail "Task 9c: web1 can resolve app1 after reconnection"
+    fi
+
+
+    # TASK 10 - DEPLOY NGINX CONTAINERS WITH PUBLISHED PORTS
+
+    # 10a - VERIFY WEB NETWORK
+
+    if sudo docker network inspect "$WEB_NET" >/dev/null 2>&1; then
+        pass "Task 10a: web-net network exists"
+    else
+        fail "Task 10a: web-net network exists"
+    fi
+
+    # 10b - VERIFY NGINX-WEB1 STATUS
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$NGINX1" 2>/dev/null)" = "true" ]; then
+        pass "Task 10b: nginx-web1 container is running"
+    else
+        fail "Task 10b: nginx-web1 container is running"
+    fi
+
+    # 10c - VERIFY NGINX-WEB2 STATUS
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$NGINX2" 2>/dev/null)" = "true" ]; then
+        pass "Task 10c: nginx-web2 container is running"
+    else
+        fail "Task 10c: nginx-web2 container is running"
+    fi
+
+    # 10d - VERIFY NGINX NETWORK ATTACHMENTS
+
+    if sudo docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$WEB_NET" 2>/dev/null | grep -qw "$NGINX1" &&
+       sudo docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$WEB_NET" 2>/dev/null | grep -qw "$NGINX2"; then
+        pass "Task 10d: Both Nginx containers are connected to web-net"
+    else
+        fail "Task 10d: Both Nginx containers are connected to web-net"
+    fi
+
+    # 10e - VERIFY NGINX-WEB1 PORT MAPPING
+
+    if sudo docker port "$NGINX1" 80/tcp 2>/dev/null | grep -q ':8091'; then
+        pass "Task 10e: nginx-web1 publishes host port 8091 to container port 80"
+    else
+        fail "Task 10e: nginx-web1 publishes host port 8091 to container port 80"
+    fi
+
+    # 10f - VERIFY NGINX-WEB2 PORT MAPPING
+
+    if sudo docker port "$NGINX2" 80/tcp 2>/dev/null | grep -q ':8092'; then
+        pass "Task 10f: nginx-web2 publishes host port 8092 to container port 80"
+    else
+        fail "Task 10f: nginx-web2 publishes host port 8092 to container port 80"
+    fi
+
+    # 10g - VERIFY HOST ACCESS TO NGINX-WEB1
+
+    if sudo curl -fsS --connect-timeout 5 http://127.0.0.1:8091 >/dev/null 2>&1; then
+        pass "Task 10g: Nginx application is accessible through host port 8091"
+    else
+        fail "Task 10g: Nginx application is accessible through host port 8091"
+    fi
+
+    # 10h - VERIFY HOST ACCESS TO NGINX-WEB2
+
+    if sudo curl -fsS --connect-timeout 5 http://127.0.0.1:8092 >/dev/null 2>&1; then
+        pass "Task 10h: Nginx application is accessible through host port 8092"
+    else
+        fail "Task 10h: Nginx application is accessible through host port 8092"
+    fi
+
+
+    # TASK 11 - INSPECT DOCKER NETWORK AND CONTAINER CONFIGURATION
+
+    # 11a - VERIFY FRONTEND NETWORK INSPECTION
+
+    if sudo docker network inspect "$FRONTEND_NET" >/dev/null 2>&1; then
+        pass "Task 11a: frontend-net can be inspected"
+    else
+        fail "Task 11a: frontend-net can be inspected"
+    fi
+
+    # 11b - VERIFY BACKEND NETWORK INSPECTION
+
+    if sudo docker network inspect "$BACKEND_NET" >/dev/null 2>&1; then
+        pass "Task 11b: backend-net can be inspected"
+    else
+        fail "Task 11b: backend-net can be inspected"
+    fi
+
+    # 11c - VERIFY WEB NETWORK INSPECTION
+
+    if sudo docker network inspect "$WEB_NET" >/dev/null 2>&1; then
+        pass "Task 11c: web-net can be inspected"
+    else
+        fail "Task 11c: web-net can be inspected"
+    fi
+
+    # 11d - VERIFY WEB1 NETWORK CONFIGURATION
+
+    if sudo docker inspect "$WEB1" -f '{{json .NetworkSettings.Networks}}' 2>/dev/null | grep -q "$FRONTEND_NET" &&
+       sudo docker inspect "$WEB1" -f '{{json .NetworkSettings.Networks}}' 2>/dev/null | grep -q "$BACKEND_NET"; then
+        pass "Task 11d: web1 inspection displays both network attachments"
+    else
+        fail "Task 11d: web1 inspection displays both network attachments"
+    fi
+
+    # 11e - VERIFY APP1 NETWORK CONFIGURATION
+
+    if sudo docker inspect "$APP1" -f '{{json .NetworkSettings.Networks}}' 2>/dev/null | grep -q "$BACKEND_NET"; then
+        pass "Task 11e: app1 inspection displays its backend-net attachment"
+    else
+        fail "Task 11e: app1 inspection displays its backend-net attachment"
+    fi
+
+    # 11f - VERIFY NGINX PORT CONFIGURATION
+
+    if sudo docker inspect "$NGINX1" -f '{{json .NetworkSettings.Ports}}' 2>/dev/null | grep -q '8091' &&
+       sudo docker inspect "$NGINX2" -f '{{json .NetworkSettings.Ports}}' 2>/dev/null | grep -q '8092'; then
+        pass "Task 11f: Nginx container inspection displays the required published ports"
+    else
+        fail "Task 11f: Nginx container inspection displays the required published ports"
+    fi
+
+
+    # TASK 12 - FINAL DOCKER NETWORK AND CONNECTIVITY VERIFICATION
+
+    # 12a - VERIFY WEB CONTAINERS
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$WEB1" 2>/dev/null)" = "true" ] &&
+       [ "$(sudo docker inspect -f '{{.State.Running}}' "$WEB2" 2>/dev/null)" = "true" ]; then
+        pass "Task 12a: web1 and web2 are running"
+    else
+        fail "Task 12a: web1 and web2 are running"
+    fi
+
+    # 12b - VERIFY APP CONTAINERS
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$APP1" 2>/dev/null)" = "true" ] &&
+       [ "$(sudo docker inspect -f '{{.State.Running}}' "$APP2" 2>/dev/null)" = "true" ]; then
+        pass "Task 12b: app1 and app2 are running"
+    else
+        fail "Task 12b: app1 and app2 are running"
+    fi
+
+    # 12c - VERIFY NGINX CONTAINERS
+
+    if [ "$(sudo docker inspect -f '{{.State.Running}}' "$NGINX1" 2>/dev/null)" = "true" ] &&
+       [ "$(sudo docker inspect -f '{{.State.Running}}' "$NGINX2" 2>/dev/null)" = "true" ]; then
+        pass "Task 12c: nginx-web1 and nginx-web2 are running"
+    else
+        fail "Task 12c: nginx-web1 and nginx-web2 are running"
+    fi
+
+    # 12d - VERIFY FRONTEND COMMUNICATION
+
+    if sudo docker exec "$WEB1" getent hosts "$WEB2" >/dev/null 2>&1; then
+        pass "Task 12d: web1 can resolve web2 over frontend-net"
+    else
+        fail "Task 12d: web1 can resolve web2 over frontend-net"
+    fi
+
+    # 12e - VERIFY BACKEND COMMUNICATION
+
+    if sudo docker exec "$APP1" ping -c 1 -W 2 "$APP2" >/dev/null 2>&1; then
+        pass "Task 12e: app1 can communicate with app2 over backend-net"
+    else
+        fail "Task 12e: app1 can communicate with app2 over backend-net"
+    fi
+
+    # 12f - VERIFY CROSS-NETWORK COMMUNICATION
+
+    if sudo docker exec "$WEB1" getent hosts "$APP1" >/dev/null 2>&1; then
+        pass "Task 12f: web1 can resolve app1 through backend-net"
+    else
+        fail "Task 12f: web1 can resolve app1 through backend-net"
+    fi
+
+    # 12g - VERIFY NGINX CONTAINER COMMUNICATION
+
+    if sudo docker exec "$NGINX1" getent hosts "$NGINX2" >/dev/null 2>&1; then
+        pass "Task 12g: nginx-web1 can resolve nginx-web2 over web-net"
+    else
+        fail "Task 12g: nginx-web1 can resolve nginx-web2 over web-net"
+    fi
+
+    # 12h - VERIFY BOTH PUBLISHED PORTS
+
+    if sudo docker port "$NGINX1" 80/tcp 2>/dev/null | grep -q ':8091' &&
+       sudo docker port "$NGINX2" 80/tcp 2>/dev/null | grep -q ':8092'; then
+        pass "Task 12h: Both Nginx containers have the correct published ports"
+    else
+        fail "Task 12h: Both Nginx containers have the correct published ports"
+    fi
+
+    # 12i - VERIFY NGINX HOST ACCESS
+
+    if sudo curl -fsS --connect-timeout 5 http://127.0.0.1:8091 >/dev/null 2>&1 &&
+       sudo curl -fsS --connect-timeout 5 http://127.0.0.1:8092 >/dev/null 2>&1; then
+        pass "Task 12i: Both Nginx applications are accessible from the Docker host"
+    else
+        fail "Task 12i: Both Nginx applications are accessible from the Docker host"
+    fi
+
+    # 12j - VERIFY USER-DEFINED NETWORKS ARE SEPARATE
+
+    if [ "$(sudo docker network inspect -f '{{.Id}}' "$FRONTEND_NET" 2>/dev/null)" != "$(sudo docker network inspect -f '{{.Id}}' "$BACKEND_NET" 2>/dev/null)" ] &&
+       [ "$(sudo docker network inspect -f '{{.Id}}' "$BACKEND_NET" 2>/dev/null)" != "$(sudo docker network inspect -f '{{.Id}}' "$WEB_NET" 2>/dev/null)" ]; then
+        pass "Task 12j: frontend-net, backend-net, and web-net are separate networks"
+    else
+        fail "Task 12j: frontend-net, backend-net, and web-net are separate networks"
+    fi
+
+    # ============================================================
+    # SUMMARY
+    # ============================================================
+
+    PERCENT=$((PASSED * 100 / TOTAL_TASKS))
+
+    if [ "$PASSED" -eq "$TOTAL_TASKS" ]; then
+        RESULT_CLASS="result-success"
+        RESULT_ICON="✓"
+        RESULT_TEXT="LAB PASSED"
+    else
+        RESULT_CLASS="result-failed"
+        RESULT_ICON="✗"
+        RESULT_TEXT="LAB NEEDS ATTENTION"
+    fi
+
+    # ============================================================
+    # RESULT STYLES
+    # ============================================================
+
+    cat <<'HTML'
+<style>
+.validation-pass {
+    margin:6px 0;
+    padding:10px 14px;
+    background:#DCFCE7;
+    color:#166534;
+    border-left:5px solid #22C55E;
+    border-radius:6px;
+    font-weight:600;
+}
+
+.validation-fail {
+    margin:6px 0;
+    padding:10px 14px;
+    background:#FEE2E2;
+    color:#991B1B;
+    border-left:5px solid #EF4444;
+    border-radius:6px;
+    font-weight:600;
+}
+
+.lab-summary {
+    margin-top:25px;
+    padding:28px;
+    border-radius:14px;
+    text-align:center;
+    background:#0f172a;
+    border:2px solid #38bdf8;
+    color:#fff;
+}
+
+.lab-summary-title {
+    font-size:24px;
+    font-weight:700;
+    margin-bottom:20px;
+    color:#38bdf8;
+}
+
+.lab-summary-info {
+    text-align:left;
+    max-width:650px;
+    margin:0 auto 20px auto;
+}
+
+.lab-summary-row {
+    padding:10px 0;
+    border-bottom:1px solid #334155;
+}
+
+.lab-summary-label {
+    font-weight:700;
+    color:#94a3b8;
+    display:inline-block;
+    min-width:110px;
+}
+
+.result-percentage {
+    margin-top:20px;
+    font-size:42px;
+    font-weight:800;
+    color:#38bdf8;
+}
+
+.result-success {
+    margin-top:20px;
+    padding:15px;
+    background:#166534;
+    color:#dcfce7;
+    border:2px solid #22c55e;
+    border-radius:10px;
+    font-size:21px;
+    font-weight:700;
+}
+
+.result-failed {
+    margin-top:20px;
+    padding:15px;
+    background:#991b1b;
+    color:#fee2e2;
+    border:2px solid #ef4444;
+    border-radius:10px;
+    font-size:21px;
+    font-weight:700;
+}
+</style>
+HTML
+
+    # ============================================================
+    # RESULT SUMMARY
+    # ============================================================
+
+    cat <<HTML
+<div class="lab-summary">
+
+<div class="lab-summary-title">LAB RESULT SUMMARY</div>
+
+<div class="lab-summary-info">
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Student:</span>
+<span>$STUDENT_NAME</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Lab:</span>
+<span>$LAB_NAME</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Total Tasks:</span>
+<span>$TOTAL_TASKS</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Passed:</span>
+<span>$PASSED</span>
+</div>
+
+</div>
+
+<div class="result-percentage">$PERCENT%</div>
+
+<div class="$RESULT_CLASS">
+$RESULT_ICON $RESULT_TEXT
+</div>
+
+</div>
+HTML
+}
+#================================================================
+validate_lab601_RHCSA() {
+
+    set +e
+    set +u
+    set +o pipefail
+
+    echo "<h2 style='color:#fff;'>Checking Lab 601 - RHCSA System Administration</h2>"
+
+    TOTAL_TASKS=6
+    PASSED=0
+
+    LAB_NAME="Lab 601 - Root Password, Network, Repository, Chrony, Autofs and Collaborative Directory"
+    DATE=$(date "+%F %T")
+
+    RH_HOST=$(hostname -s)
+    STUDENT_NAME="${STUDENT_NAME:-${RH_HOST#rh-}}"
+    NTP_HOST="${NTP_SERVER_HOST:-vm-${STUDENT_NAME}}"
+
+    DEVELOPERS="/developers"
+    REPO_BASEOS="http://10.90.2.166/repos/BaseOS"
+    REPO_APPSTREAM="http://10.90.2.166/repos/AppStream"
+
+    # HELPER FUNCTIONS
+    pass() {
+        echo "<div class='validation-pass'>✓ $1 – Pass</div>"
+        ((PASSED++))
+    }
+
+    fail() {
+        echo "<div class='validation-fail'>✗ $1 – Fail</div>"
+    }
+
+    root_cmd() {
+        if [[ $EUID -eq 0 ]]; then
+            "$@"
+        else
+            sudo "$@"
+        fi
+    }
+
+    # TASK 1 - RESET ROOT PASSWORD
+    ROOT_HASH=$(root_cmd getent shadow root 2>/dev/null | cut -d: -f2)
+
+    if [[ -n "$ROOT_HASH" ]] &&
+       python3 -c '
+import crypt, sys
+try:
+    stored = sys.argv[1]
+    result = crypt.crypt("redhat", stored)
+    sys.exit(0 if result == stored else 1)
+except Exception:
+    sys.exit(1)
+' "$ROOT_HASH" >/dev/null 2>&1; then
+
+        pass "Task 1: root password reset"
+
+    else
+        fail "Task 1: root password is not set to the required password"
+    fi
+
+    # TASK 2 - STATIC NETWORK AND HOSTNAME
+    NETWORK_OK=0
+
+    CONNECTION=$(nmcli -t -f NAME,DEVICE connection show --active 2>/dev/null |
+        awk -F: '$2 != "" {print $1; exit}')
+
+    if [[ -n "$CONNECTION" ]]; then
+
+        METHOD=$(nmcli -g ipv4.method connection show "$CONNECTION" 2>/dev/null)
+        ADDRESSES=$(nmcli -g ipv4.addresses connection show "$CONNECTION" 2>/dev/null)
+        GATEWAY=$(nmcli -g ipv4.gateway connection show "$CONNECTION" 2>/dev/null)
+        DNS=$(nmcli -g ipv4.dns connection show "$CONNECTION" 2>/dev/null)
+        AUTOCONNECT=$(nmcli -g connection.autoconnect connection show "$CONNECTION" 2>/dev/null)
+
+        if [[ "$METHOD" == "manual" ]] &&
+           grep -qE '/22([, ]|$)' <<< "$ADDRESSES" &&
+           [[ "$GATEWAY" == "10.90.0.1" ]] &&
+           grep -qF "192.168.111.50" <<< "$DNS" &&
+           [[ "$AUTOCONNECT" == "yes" ]] &&
+           [[ "$(hostname)" == "servera.linoop.us" ]]; then
+
+            NETWORK_OK=1
+        fi
+    fi
+
+    if [[ $NETWORK_OK -eq 1 ]]; then
+        pass "Task 2: static network, gateway, DNS and hostname"
+    else
+        fail "Task 2: static network configuration or hostname incorrect"
+    fi
+
+    # TASK 3 - YUM/DNF REPOSITORIES
+    REPO_FILES=$(find /etc/yum.repos.d/ -type f -name '*.repo' 2>/dev/null)
+
+    BASEOS_OK=0
+    APPSTREAM_OK=0
+
+    if [[ -n "$REPO_FILES" ]]; then
+
+        if grep -hF "$REPO_BASEOS" $REPO_FILES 2>/dev/null |
+           grep -qv '^[[:space:]]*#'; then
+            BASEOS_OK=1
+        fi
+
+        if grep -hF "$REPO_APPSTREAM" $REPO_FILES 2>/dev/null |
+           grep -qv '^[[:space:]]*#'; then
+            APPSTREAM_OK=1
+        fi
+    fi
+
+    # Verify that both repositories are enabled
+    ENABLED_REPOS=$(dnf -q repolist --enabled 2>/dev/null)
+
+    if [[ $BASEOS_OK -eq 1 ]] &&
+       [[ $APPSTREAM_OK -eq 1 ]] &&
+       grep -qi 'baseos' <<< "$ENABLED_REPOS" &&
+       grep -qi 'appstream' <<< "$ENABLED_REPOS"; then
+
+        pass "Task 3: BaseOS and AppStream repositories"
+
+    else
+        fail "Task 3: BaseOS or AppStream repository missing, disabled or incorrect"
+    fi
+
+
+
+# ------------------------------------------------------------
+# TASK 4 - CHRONY TIME SYNCHRONIZATION
+# ------------------------------------------------------------
+
+CHRONY_PACKAGE=0
+CHRONY_SYNC=0
+CHRONY_CONFIG=0
+
+CHRONY_SERVICE=$(systemctl is-active chronyd 2>/dev/null)
+CHRONY_ENABLED=$(systemctl is-enabled chronyd 2>/dev/null)
+
+# Verify Chrony package
+if rpm -q chrony >/dev/null 2>&1; then
+    CHRONY_PACKAGE=1
+fi
+
+# Dynamically identify expected NTP server
+NTP_HOST="${NTP_SERVER_HOST:-vm-${STUDENT_NAME}}"
+
+# Resolve expected NTP server IP addresses
+NTP_IPS=$(getent ahostsv4 "$NTP_HOST" 2>/dev/null |
+    awk '!seen[$1]++ {print $1}')
+
+# Optional explicitly defined NTP server IP
+if [[ -n "${NTP_SERVER_IP:-}" ]]; then
+    NTP_IPS=$(printf '%s\n%s\n' "$NTP_IPS" "$NTP_SERVER_IP" |
+        awk 'NF && !seen[$1]++ {print $1}')
+fi
+
+# Extract ALL configured server entries
+# Ignore pool entries completely
+CHRONY_SERVERS=$(awk '
+    /^[[:space:]]*#/ {next}
+    $1 == "server" {
+        print $2
+    }
+' /etc/chrony.conf 2>/dev/null)
+
+# Verify configured NTP server
+# Accept expected hostname, IP, or another hostname
+# resolving to the expected VM IP
+
+while read -r CHRONY_HOST; do
+
+    [[ -n "$CHRONY_HOST" ]] || continue
+
+    # Direct hostname match
+    if [[ "$CHRONY_HOST" == "$NTP_HOST" ]]; then
+        CHRONY_CONFIG=1
+        break
+    fi
+
+    # Direct IP match
+    if grep -Fxq "$CHRONY_HOST" <<< "$NTP_IPS"; then
+        CHRONY_CONFIG=1
+        break
+    fi
+
+    # Resolve configured hostname
+    CONFIGURED_IPS=$(getent ahostsv4 "$CHRONY_HOST" 2>/dev/null |
+        awk '!seen[$1]++ {print $1}')
+
+    while read -r IP; do
+
+        if [[ -n "$IP" ]] &&
+           grep -Fxq "$IP" <<< "$NTP_IPS"; then
+
+            CHRONY_CONFIG=1
+            break 2
+        fi
+
+    done <<< "$CONFIGURED_IPS"
+
+done <<< "$CHRONY_SERVERS"
+
+
+# Verify actual Chrony synchronization
+# Ignore pool servers unless the required VM is selected
+
+if [[ "$CHRONY_SERVICE" == "active" ]]; then
+
+    CHRONY_SOURCES=$(chronyc sources 2>/dev/null)
+
+    while read -r MARKER SOURCE _; do
+
+        # Accept selected or combined synchronization sources
+        [[ "$MARKER" == "^*" || "$MARKER" == "^+" ]] || continue
+
+        # Direct hostname match
+        if [[ "$SOURCE" == "$NTP_HOST" ]]; then
+            CHRONY_SYNC=1
+            break
+        fi
+
+        # Direct IP match
+        if grep -Fxq "$SOURCE" <<< "$NTP_IPS"; then
+            CHRONY_SYNC=1
+            break
+        fi
+
+        # Resolve selected source hostname
+        SOURCE_IPS=$(getent ahostsv4 "$SOURCE" 2>/dev/null |
+            awk '!seen[$1]++ {print $1}')
+
+        while read -r IP; do
+
+            if [[ -n "$IP" ]] &&
+               grep -Fxq "$IP" <<< "$NTP_IPS"; then
+
+                CHRONY_SYNC=1
+                break 2
+            fi
+
+        done <<< "$SOURCE_IPS"
+
+    done <<< "$CHRONY_SOURCES"
+
+fi
+
+# Final Task 4 Result
+if [[ $CHRONY_PACKAGE -eq 1 ]] &&
+   [[ "$CHRONY_SERVICE" == "active" ]] &&
+   [[ "$CHRONY_ENABLED" == "enabled" ]] &&
+   [[ $CHRONY_CONFIG -eq 1 ]] &&
+   [[ $CHRONY_SYNC -eq 1 ]]; then
+
+    pass "Task 4: Chrony time synchronization"
+
+else
+
+    fail "Task 4: Chrony configuration or synchronization incorrect"
+
+fi
+
+# ------------------------------------------------------------
+# TASK 5 - AUTOFS AND NFS AUTOMATIC MOUNT
+# ------------------------------------------------------------
+
+AUTOFS_PACKAGE=0
+AUTOFS_SERVICE_OK=0
+AUTOFS_CONFIG=0
+NFS_MOUNT_OK=0
+
+AUTOFS_SERVICE=$(systemctl is-active autofs 2>/dev/null)
+AUTOFS_ENABLED=$(systemctl is-enabled autofs 2>/dev/null)
+
+# Verify Autofs package
+if rpm -q autofs >/dev/null 2>&1; then
+    AUTOFS_PACKAGE=1
+fi
+
+# Verify Autofs service
+if [[ "$AUTOFS_SERVICE" == "active" ]] &&
+   [[ "$AUTOFS_ENABLED" == "enabled" ]]; then
+    AUTOFS_SERVICE_OK=1
+fi
+
+# Verify Autofs configuration
+if grep -Eq '^[[:space:]]*/-[[:space:]]+/etc/auto\.misc' /etc/auto.master 2>/dev/null &&
+   grep -Eq '^[[:space:]]*/rhome/user1[[:space:]]+-fstype=nfs.*[[:space:]]+[^[:space:]]+:/remoteusers/user1' /etc/auto.misc 2>/dev/null; then
+
+    AUTOFS_CONFIG=1
+fi
+
+# Trigger automatic mount without requiring directory listing permission
+#timeout 20 stat /rhome/user1 >/dev/null 2>&1
+if id user1 >/dev/null 2>&1; then
+
+    timeout 20 su - user1 -c '
+        cd /rhome/user1 2>/dev/null &&
+        ls -A /rhome/user1 >/dev/null 2>&1
+    ' >/dev/null 2>&1
+
+fi
+
+# Give mount operation a moment to settle
+sleep 2
+
+# Verify actual NFS mount using the expected NFS server
+
+NFS_SERVER_HOST="${NFS_SERVER_HOST:-vm-${STUDENT_NAME}}"
+
+NFS_SERVER_IP=$(getent ahostsv4 "$NFS_SERVER_HOST" 2>/dev/null |
+    awk 'NR==1 {print $1; exit}')
+
+EXPECTED_NFS_SOURCE="${NFS_SERVER_IP}:/remoteusers/user1"
+
+NFS_DETAILS=$(findmnt -rn -t nfs,nfs4 -o SOURCE,TARGET,FSTYPE 2>/dev/null |
+    awk '$2=="/rhome/user1" {print $1, $3; exit}')
+
+MOUNT_SOURCE=$(awk '{print $1}' <<< "$NFS_DETAILS")
+MOUNT_TYPE=$(awk '{print $2}' <<< "$NFS_DETAILS")
+
+if [[ -n "$NFS_SERVER_IP" ]] &&
+   [[ "$MOUNT_SOURCE" == "$EXPECTED_NFS_SOURCE" ]] &&
+   [[ "$MOUNT_TYPE" == "nfs" || "$MOUNT_TYPE" == "nfs4" ]]; then
+
+    NFS_MOUNT_OK=1
+fi
+
+# Final Task 5 Result
+if [[ $AUTOFS_PACKAGE -eq 1 ]] &&
+   [[ $AUTOFS_SERVICE_OK -eq 1 ]] &&
+   [[ $AUTOFS_CONFIG -eq 1 ]] &&
+   [[ $NFS_MOUNT_OK -eq 1 ]]; then
+
+    pass "Task 5: Autofs and NFS automatic mount"
+
+else
+
+    fail "Task 5: Autofs service or NFS automatic mount incorrect"
+
+fi
+
+    # TASK 6 - COLLABORATIVE DIRECTORY
+    DIRECTORY_OK=0
+
+    if [[ -d "$DEVELOPERS" ]] &&
+       getent group developers >/dev/null 2>&1; then
+
+        GROUP_OWNER=$(stat -c '%G' "$DEVELOPERS" 2>/dev/null)
+        DIRECTORY_MODE=$(stat -c '%a' "$DEVELOPERS" 2>/dev/null)
+        DIRECTORY_PERMS=$(stat -c '%A' "$DEVELOPERS" 2>/dev/null)
+
+        if [[ "$GROUP_OWNER" == "developers" ]] &&
+           [[ "$DIRECTORY_MODE" == "3770" ]] &&
+           [[ "$DIRECTORY_PERMS" == "drwxrws--T." || "$DIRECTORY_PERMS" == "drwxrws--T" ]]; then
+
+            DIRECTORY_OK=1
+        fi
+    fi
+
+    if [[ $DIRECTORY_OK -eq 1 ]]; then
+        pass "Task 6: collaborative directory, group ownership, setgid and sticky bit"
+    else
+        fail "Task 6: collaborative directory permissions or ownership incorrect"
+    fi
+    # ============================================================
+    # SUMMARY
+    # ============================================================
+
+    PERCENT=$((PASSED * 100 / TOTAL_TASKS))
+
+    if [ "$PASSED" -eq "$TOTAL_TASKS" ]; then
+        RESULT_CLASS="result-success"
+        RESULT_ICON="✓"
+        RESULT_TEXT="LAB PASSED"
+    else
+        RESULT_CLASS="result-failed"
+        RESULT_ICON="✗"
+        RESULT_TEXT="LAB NEEDS ATTENTION"
+    fi
+
+    # ============================================================
+    # RESULT STYLES
+    # ============================================================
+
+    cat <<'HTML'
+<style>
+.validation-pass {
+    margin:6px 0;
+    padding:10px 14px;
+    background:#DCFCE7;
+    color:#166534;
+    border-left:5px solid #22C55E;
+    border-radius:6px;
+    font-weight:600;
+}
+
+.validation-fail {
+    margin:6px 0;
+    padding:10px 14px;
+    background:#FEE2E2;
+    color:#991B1B;
+    border-left:5px solid #EF4444;
+    border-radius:6px;
+    font-weight:600;
+}
+
+.lab-summary {
+    margin-top:25px;
+    padding:28px;
+    border-radius:14px;
+    text-align:center;
+    background:#0f172a;
+    border:2px solid #38bdf8;
+    color:#fff;
+}
+
+.lab-summary-title {
+    font-size:24px;
+    font-weight:700;
+    margin-bottom:20px;
+    color:#38bdf8;
+}
+
+.lab-summary-info {
+    text-align:left;
+    max-width:650px;
+    margin:0 auto 20px auto;
+}
+
+.lab-summary-row {
+    padding:10px 0;
+    border-bottom:1px solid #334155;
+}
+
+.lab-summary-label {
+    font-weight:700;
+    color:#94a3b8;
+    display:inline-block;
+    min-width:110px;
+}
+
+.result-percentage {
+    margin-top:20px;
+    font-size:42px;
+    font-weight:800;
+    color:#38bdf8;
+}
+
+.result-success {
+    margin-top:20px;
+    padding:15px;
+    background:#166534;
+    color:#dcfce7;
+    border:2px solid #22c55e;
+    border-radius:10px;
+    font-size:21px;
+    font-weight:700;
+}
+
+.result-failed {
+    margin-top:20px;
+    padding:15px;
+    background:#991b1b;
+    color:#fee2e2;
+    border:2px solid #ef4444;
+    border-radius:10px;
+    font-size:21px;
+    font-weight:700;
+}
+</style>
+HTML
+
+    # ============================================================
+    # RESULT SUMMARY
+    # ============================================================
+
+    cat <<HTML
+<div class="lab-summary">
+
+<div class="lab-summary-title">LAB RESULT SUMMARY</div>
+
+<div class="lab-summary-info">
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Student:</span>
+<span>$STUDENT_NAME</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Lab:</span>
+<span>$LAB_NAME</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Total Tasks:</span>
+<span>$TOTAL_TASKS</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Passed:</span>
+<span>$PASSED</span>
+</div>
+
+</div>
+
+<div class="result-percentage">$PERCENT%</div>
+
+<div class="$RESULT_CLASS">
+$RESULT_ICON $RESULT_TEXT
+</div>
+
+</div>
+HTML
+}
+#==================================================================
+validate_lab602_RHCSA() {
+
+    set +e
+    set +u
+    set +o pipefail
+
+    echo "<h2>Checking Lab 602 - SELinux, User Management, Password Policies, Sudo and Default Permissions.</h2>"
+
+    TOTAL_TASKS=27
+    PASSED=0
+
+    LAB_NAME="Lab 602 - SELinux, User Management, Password Policies, Sudo and Default Permissions."
+    DATE=$(date "+%F %T")
+
+    # ------------------------------------------------------------
+    # CONFIGURATION
+    # ------------------------------------------------------------
+
+    WEB_ROOT="/var/www/html"
+    INDEX_FILE="$WEB_ROOT/index.html"
+
+    HTTP_PORT="83"
+    WEB_CONTENT="I am Enjoying RHCSA preparation"
+
+    USER_UID="1326"
+    USER_NAME="alies"
+
+    ADMIN_GROUP="admins"
+    ADMIN_USERS=("max" "bob")
+    NON_ADMIN_USER="sarah"
+
+    PASSWORD_MAX_DAYS="90"
+    PASSWORD_EXPIRY_DAYS="45"
+
+    # ------------------------------------------------------------
+    # HELPER FUNCTIONS
+    # ------------------------------------------------------------
+
+    root_cmd() {
+        if [[ $EUID -eq 0 ]]; then
+            "$@"
+        else
+            sudo -n "$@"
+        fi
+    }
+
+    pass() {
+        echo "<div class='validation-pass'>✓ $1 – Pass</div>"
+        ((PASSED++))
+    }
+
+    fail() {
+        echo "<div class='validation-fail'>✗ $1 – Fail</div>"
+    }
+
+    # ------------------------------------------------------------
+    # TASK 1 - SELINUX AND HTTPD CONFIGURATION
+    # ------------------------------------------------------------
+
+    TASK1_PASS=0
+
+    # Task 1a - SELinux must be enforcing
+
+    if [[ "$(getenforce 2>/dev/null)" == "Enforcing" ]]; then
+        pass "Task 1a: SELinux is configured in Enforcing mode"
+    else
+        fail "Task 1a: SELinux is not in Enforcing mode"
+    fi
+
+    # Task 1b - HTTPD installed, enabled and active
+
+    if root_cmd rpm -q httpd >/dev/null 2>&1 &&
+       root_cmd systemctl is-enabled httpd >/dev/null 2>&1 &&
+       root_cmd systemctl is-active httpd >/dev/null 2>&1; then
+        pass "Task 1b: HTTPD is installed, enabled and running"
+    else
+        fail "Task 1b: HTTPD installation or service configuration is incorrect"
+    fi
+
+    # Task 1c - HTTPD listening on port 83
+
+    if root_cmd grep -Eq '^[[:space:]]*Listen[[:space:]]+83([[:space:]]*)$' \
+        /etc/httpd/conf/httpd.conf &&
+       root_cmd ss -lnt 2>/dev/null | grep -qE '[:.]83[[:space:]]'; then
+        pass "Task 1c: HTTPD is configured and listening on port 83"
+    else
+        fail "Task 1c: HTTPD is not correctly listening on port 83"
+    fi
+
+    # Task 1d - SELinux HTTP port configuration
+
+    if root_cmd semanage port -l 2>/dev/null |
+       grep -E '^http_port_t[[:space:]]+tcp' |
+       grep -Eq '(^|[,[:space:]])83([,[:space:]]|$)'; then
+        pass "Task 1d: SELinux allows HTTPD to use port 83"
+    else
+        fail "Task 1d: SELinux HTTP port 83 configuration is incorrect"
+    fi
+
+    # Task 1e - Firewall port configuration
+
+    if root_cmd firewall-cmd --state >/dev/null 2>&1 &&
+       root_cmd firewall-cmd --query-port=83/tcp >/dev/null 2>&1; then
+        pass "Task 1e: Port 83/tcp is allowed through firewalld"
+    else
+        fail "Task 1e: Port 83/tcp is not allowed through firewalld"
+    fi
+
+    # Task 1f - Website content
+
+    if [[ -f "$INDEX_FILE" ]] &&
+       grep -Fxq "$WEB_CONTENT" "$INDEX_FILE"; then
+        pass "Task 1f: Website index.html contains the required content"
+    else
+        fail "Task 1f: Website index.html content is incorrect"
+    fi
+
+    # ------------------------------------------------------------
+    # TASK 2 - USER CREATION WITH SPECIFIC UID
+    # ------------------------------------------------------------
+
+    TASK2_PASS=0
+
+    # Task 2a - User exists
+
+    if root_cmd id "$USER_NAME" >/dev/null 2>&1; then
+        pass "Task 2a: User alies exists"
+    else
+        fail "Task 2a: User alies does not exist"
+    fi
+
+    # Task 2b - UID verification
+
+    if [[ "$(root_cmd id -u "$USER_NAME" 2>/dev/null)" == "$USER_UID" ]]; then
+        pass "Task 2b: User alies has UID 1326"
+    else
+        fail "Task 2b: User alies does not have UID 1326"
+    fi
+
+    # ------------------------------------------------------------
+    # TASK 3 - GROUP AND USER MANAGEMENT
+    # ------------------------------------------------------------
+
+    TASK3_PASS=0
+
+    # Task 3a - admins group exists
+
+    if root_cmd getent group "$ADMIN_GROUP" >/dev/null 2>&1; then
+        pass "Task 3a: admins group exists"
+    else
+        fail "Task 3a: admins group does not exist"
+    fi
+
+    # Task 3b - max user exists
+
+    if root_cmd id max >/dev/null 2>&1; then
+        pass "Task 3b: User max exists"
+    else
+        fail "Task 3b: User max does not exist"
+    fi
+
+    # Task 3c - bob user exists
+
+    if root_cmd id bob >/dev/null 2>&1; then
+        pass "Task 3c: User bob exists"
+    else
+        fail "Task 3c: User bob does not exist"
+    fi
+
+    # Task 3d - sarah user exists
+
+    if root_cmd id sarah >/dev/null 2>&1; then
+        pass "Task 3d: User sarah exists"
+    else
+        fail "Task 3d: User sarah does not exist"
+    fi
+
+    # Task 3e - max belongs to admins
+
+    if root_cmd id -nG max 2>/dev/null |
+       tr ' ' '\n' | grep -Fxq "$ADMIN_GROUP"; then
+        pass "Task 3e: User max is a member of admins"
+    else
+        fail "Task 3e: User max is not a member of admins"
+    fi
+
+    # Task 3f - bob belongs to admins
+
+    if root_cmd id -nG bob 2>/dev/null |
+       tr ' ' '\n' | grep -Fxq "$ADMIN_GROUP"; then
+        pass "Task 3f: User bob is a member of admins"
+    else
+        fail "Task 3f: User bob is not a member of admins"
+    fi
+
+    # Task 3g - sarah must not belong to admins
+
+    if root_cmd id -nG sarah 2>/dev/null |
+       tr ' ' '\n' | grep -Fxq "$ADMIN_GROUP"; then
+        fail "Task 3g: User sarah must not belong to admins"
+    else
+        pass "Task 3g: User sarah is not a member of admins"
+    fi
+
+    # Task 3h - sarah must have a non-interactive shell
+
+    SARAH_SHELL=$(root_cmd getent passwd sarah 2>/dev/null | awk -F: '{print $7}')
+
+    if [[ "$SARAH_SHELL" == "/sbin/nologin" ||
+          "$SARAH_SHELL" == "/bin/false" ]]; then
+        pass "Task 3h: User sarah has a non-interactive login shell"
+    else
+        fail "Task 3h: User sarah does not have a non-interactive login shell"
+    fi
+
+    # Task 3i - max must be a secondary member of admins
+
+    MAX_PRIMARY_GID=$(root_cmd id -g max 2>/dev/null)
+    ADMIN_GID=$(root_cmd getent group admins 2>/dev/null | cut -d: -f3)
+
+    if [[ -n "$ADMIN_GID" && "$MAX_PRIMARY_GID" != "$ADMIN_GID" ]] &&
+       root_cmd id -nG max 2>/dev/null |
+       tr ' ' '\n' | grep -Fxq admins; then
+        pass "Task 3i: admins is a secondary group for max"
+    else
+        fail "Task 3i: admins is not configured as a secondary group for max"
+    fi
+
+    # Task 3j - bob must be a secondary member of admins
+
+    BOB_PRIMARY_GID=$(root_cmd id -g bob 2>/dev/null)
+
+    if [[ -n "$ADMIN_GID" && "$BOB_PRIMARY_GID" != "$ADMIN_GID" ]] &&
+       root_cmd id -nG bob 2>/dev/null |
+       tr ' ' '\n' | grep -Fxq admins; then
+        pass "Task 3j: admins is a secondary group for bob"
+    else
+        fail "Task 3j: admins is not configured as a secondary group for bob"
+    fi
+
+    # ------------------------------------------------------------
+    # TASK 4 - PASSWORD AGING CONFIGURATION
+    # ------------------------------------------------------------
+
+    TASK4_PASS=0
+
+    # Task 4a - PASS_MAX_DAYS in login.defs
+
+    if root_cmd awk '
+        $1 == "PASS_MAX_DAYS" && $2 == "90" { found=1 }
+        END { exit !found }
+    ' /etc/login.defs; then
+        pass "Task 4a: PASS_MAX_DAYS is configured as 90"
+    else
+        fail "Task 4a: PASS_MAX_DAYS is not configured as 90"
+    fi
+
+    # Task 4b - max must change password at next login
+
+    MAX_LAST_CHANGE=$(root_cmd chage -l max 2>/dev/null |
+        awk -F: '/Last password change/ {
+            sub(/^[[:space:]]+/, "", $2)
+            print $2
+        }')
+
+    if [[ "$MAX_LAST_CHANGE" == "password must be changed" ]]; then
+        pass "Task 4b: User max must change password at next login"
+    else
+        fail "Task 4b: User max is not required to change password at next login"
+    fi
+
+    # Task 4c - max account expiration date
+
+    MAX_EXPIRY=$(root_cmd chage -l max 2>/dev/null |
+        awk -F: '/Account expires/ {
+            sub(/^[[:space:]]+/, "", $2)
+            print $2
+        }')
+
+    EXPECTED_EXPIRY=$(date -d "+45 days" +%F)
+
+    if [[ "$MAX_EXPIRY" == "$EXPECTED_EXPIRY" ]]; then
+        pass "Task 4c: User max account expiration is configured for 45 days"
+    else
+        fail "Task 4c: User max account expiration date is incorrect"
+    fi
+
+    # ------------------------------------------------------------
+    # TASK 5 - PASSWORDLESS SUDO CONFIGURATION
+    # ------------------------------------------------------------
+
+    TASK5_PASS=0
+
+    # Task 5a - sudoers configuration must be valid
+
+    if root_cmd visudo -c >/dev/null 2>&1; then
+        pass "Task 5a: Sudoers configuration is valid"
+    else
+        fail "Task 5a: Sudoers configuration contains errors"
+    fi
+
+    # Task 5b - max must have passwordless sudo
+
+    if root_cmd -u max sudo -n -l 2>/dev/null |
+       grep -qE 'NOPASSWD:[[:space:]]*ALL|NOPASSWD:[[:space:]]*/'; then
+        pass "Task 5b: User max has passwordless sudo access"
+    else
+        fail "Task 5b: User max does not have passwordless sudo access"
+    fi
+
+    # Task 5c - bob must have passwordless sudo
+
+    if root_cmd -u bob sudo -n -l 2>/dev/null |
+       grep -qE 'NOPASSWD:[[:space:]]*ALL|NOPASSWD:[[:space:]]*/'; then
+        pass "Task 5c: User bob has passwordless sudo access"
+    else
+        fail "Task 5c: User bob does not have passwordless sudo access"
+    fi
+
+    # ------------------------------------------------------------
+    # TASK 6 - USER UMASK AND DEFAULT PERMISSIONS
+    # ------------------------------------------------------------
+
+    TASK6_PASS=0
+
+    # Task 6a - bob default umask
+
+    BOB_UMASK=$(root_cmd su - bob -s /bin/bash -c 'umask' 2>/dev/null)
+
+    if [[ "$BOB_UMASK" == "0002" ]]; then
+        pass "Task 6a: User bob has default umask 002"
+    else
+        fail "Task 6a: User bob does not have default umask 002"
+    fi
+
+    # Task 6b - file and directory permissions
+
+    FILE_MODE=$(root_cmd su - bob -s /bin/bash -c \
+        'umask 002; f=$(mktemp); stat -c "%a" "$f"; rm -f "$f"' 2>/dev/null)
+
+    DIR_MODE=$(root_cmd su - bob -s /bin/bash -c \
+        'umask 002; d=$(mktemp -d); stat -c "%a" "$d"; rmdir "$d"' 2>/dev/null)
+
+    if [[ "$FILE_MODE" == "664" && "$DIR_MODE" == "775" ]]; then
+        pass "Task 6b: User bob creates files with 664 and directories with 775 permissions"
+    else
+        fail "Task 6b: User bob default file or directory permissions are incorrect"
+    fi
+
+    # Task 6c - verify umask persists in login configuration
+
+    BOB_HOME=$(root_cmd getent passwd bob 2>/dev/null | cut -d: -f6)
+
+    if [[ -n "$BOB_HOME" ]] &&
+       root_cmd grep -REq '^[[:space:]]*umask[[:space:]]+002([[:space:]]*)$' \
+           "$BOB_HOME/.bash_profile" "$BOB_HOME/.bashrc" \
+           /etc/profile /etc/bashrc 2>/dev/null; then
+        pass "Task 6c: User bob umask 002 is configured persistently"
+    else
+        fail "Task 6c: User bob umask 002 is not configured persistently"
+    fi
+
+
+    # ============================================================
+    # SUMMARY
+    # ============================================================
+
+    PERCENT=$((PASSED * 100 / TOTAL_TASKS))
+
+    if [ "$PASSED" -eq "$TOTAL_TASKS" ]; then
+        RESULT_CLASS="result-success"
+        RESULT_ICON="✓"
+        RESULT_TEXT="LAB PASSED"
+    else
+        RESULT_CLASS="result-failed"
+        RESULT_ICON="✗"
+        RESULT_TEXT="LAB NEEDS ATTENTION"
+    fi
+
+    # ============================================================
+    # RESULT STYLES
+    # ============================================================
+
+    cat <<'HTML'
+<style>
+.validation-pass {
+    margin:6px 0;
+    padding:10px 14px;
+    background:#DCFCE7;
+    color:#166534;
+    border-left:5px solid #22C55E;
+    border-radius:6px;
+    font-weight:600;
+}
+
+.validation-fail {
+    margin:6px 0;
+    padding:10px 14px;
+    background:#FEE2E2;
+    color:#991B1B;
+    border-left:5px solid #EF4444;
+    border-radius:6px;
+    font-weight:600;
+}
+
+.lab-summary {
+    margin-top:25px;
+    padding:28px;
+    border-radius:14px;
+    text-align:center;
+    background:#0f172a;
+    border:2px solid #38bdf8;
+    color:#fff;
+}
+
+.lab-summary-title {
+    font-size:24px;
+    font-weight:700;
+    margin-bottom:20px;
+    color:#38bdf8;
+}
+
+.lab-summary-info {
+    text-align:left;
+    max-width:650px;
+    margin:0 auto 20px auto;
+}
+
+.lab-summary-row {
+    padding:10px 0;
+    border-bottom:1px solid #334155;
+}
+
+.lab-summary-label {
+    font-weight:700;
+    color:#94a3b8;
+    display:inline-block;
+    min-width:110px;
+}
+
+.result-percentage {
+    margin-top:20px;
+    font-size:42px;
+    font-weight:800;
+    color:#38bdf8;
+}
+
+.result-success {
+    margin-top:20px;
+    padding:15px;
+    background:#166534;
+    color:#dcfce7;
+    border:2px solid #22c55e;
+    border-radius:10px;
+    font-size:21px;
+    font-weight:700;
+}
+
+.result-failed {
+    margin-top:20px;
+    padding:15px;
+    background:#991b1b;
+    color:#fee2e2;
+    border:2px solid #ef4444;
+    border-radius:10px;
+    font-size:21px;
+    font-weight:700;
+}
+</style>
+HTML
+
+    # ============================================================
+    # RESULT SUMMARY
+    # ============================================================
+
+    cat <<HTML
+<div class="lab-summary">
+
+<div class="lab-summary-title">LAB RESULT SUMMARY</div>
+
+<div class="lab-summary-info">
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Student:</span>
+<span>$STUDENT_NAME</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Lab:</span>
+<span>$LAB_NAME</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Total Tasks:</span>
+<span>$TOTAL_TASKS</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Passed:</span>
+<span>$PASSED</span>
+</div>
+
+</div>
+
+<div class="result-percentage">$PERCENT%</div>
+
+<div class="$RESULT_CLASS">
+$RESULT_ICON $RESULT_TEXT
+</div>
+
+</div>
+HTML
+}
+#========================================================================

@@ -69,7 +69,7 @@
         "Add database to sophia’s supplementary groups without removing any existing supplementary groups.",
         "Do not change the users' primary groups.",
         "Important: Do not accidentally replace existing supplementary group memberships while adding a new group.",
-        "Hint: Think carefully about the difference between usermod –G and usermod -aG",
+        "Hint: Think carefully about the difference between usermod -G and usermod -aG",
         "Verify all four users using id users.",
         "Redirect the output to /home/your-user-name/lab220_user_mgt/task3-groups.txt"
       ]
@@ -79,8 +79,8 @@
       "title": "Add and Remove Supplementary Memberships",
       "steps": [
         "The team structure has changed.",
-        "Remove David from the database supplementary group.",
-        "Add Maria to the support supplementary group.",
+        "Remove smith from the database supplementary group.",
+        "Add sarah to the support supplementary group.",
         "Remove Sophia from the database supplementary group.",
         "Do not change any user's primary group.",
         "Verify all three accounts using id.",
@@ -110,10 +110,10 @@
       "task_number": 6,
       "title": "Lock a User Account",
       "steps": [
-        "Maria will be temporarily unavailable for several weeks.",
-        "Lock Maria's account.",
+        "sarah will be temporarily unavailable for several weeks.",
+        "Lock sarah's account.",
         "Hint: passwd",
-        "Verify that Maria's account is locked using an appropriate command.",
+        "Verify that sarah's account is locked using an appropriate command.",
         "Do not delete the account.",
         "Redirect the output to:",
         "/home/your-user-name/lab220_user_mgt/task6-lock-sarah.txt"
@@ -123,10 +123,10 @@
       "task_number": 7,
       "title": "Unlock an Existing User Account",
       "steps": [
-        "Maria has returned to the team.",
+        "sarah has returned to the team.",
         "Unlock her account.",
         "Hint: Use passwd with the appropriate account-unlock option.",
-        "Verify that Maria's account is no longer locked.",
+        "Verify that sarah's account is no longer locked.",
         "Redirect the output to:",
         "/home/your-user-name/lab220_user_mgt/task7-unlock-sarah.txt"
       ]
@@ -137,8 +137,8 @@
       "steps": [
         "The project has ended.",
         "Make the following changes:",
-        "Remove Alex from support and engineers.",
-        "Remove Maria from support and engineers.",
+        "Remove max from support and engineers.",
+        "Remove sarah from support and engineers.",
         "Remove Sophia from platform.",
         "Do not change their primary groups.",
         "Verify each account.",

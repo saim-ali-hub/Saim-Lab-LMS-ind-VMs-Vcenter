@@ -1,0 +1,265 @@
+{
+  "title": "Lab 503 - Creating Custom Docker Images Using docker commit and Dockerfile",
+  "lab_objective": {
+    "description": "By performing this lab, you will learn:",
+    "objectives": [
+      "Understand the purpose of creating custom Docker images.",
+      "Understand the relationship between base images, containers, and custom images.",
+      "Create and modify a container from the official Nginx image.",
+      "Install additional packages inside a running container.",
+      "Create application directories and configuration files inside a container.",
+      "Create a custom HTML page inside an Nginx container.",
+      "Create a custom Docker image from a container using docker commit.",
+      "Run a new container from an image created using docker commit.",
+      "Verify that filesystem changes are preserved in a committed image.",
+      "Understand that docker commit does not save the running process state of a container.",
+      "Create a Dockerfile to define a custom image configuration.",
+      "Understand the purpose of common Dockerfile instructions.",
+      "Use FROM, RUN, WORKDIR, COPY, ADD, ARG, ENV, EXPOSE, and CMD instructions.",
+      "Understand the difference between the Docker build context and the container working directory.",
+      "Build a custom Docker image using docker build.",
+      "Run and verify containers created from a Dockerfile-based image.",
+      "Use build arguments when building custom Docker images.",
+      "Understand the difference between COPY and ADD.",
+      "Inspect custom images and review their image history.",
+      "Compare custom images created using docker commit and Dockerfile."
+    ],
+    "scenario": [
+      "You are a Linux administrator responsible for preparing a customized Nginx web server image for your organization's application deployment environment.",
+      "Your first assignment is to create a container named web-commit from the official nginx:latest image. You must install additional utilities, create application directories and configuration files, and replace the default Nginx web page with a custom LINOOP web page.",
+      "After configuring the container, you must create a custom image named my-nginx-commit:v1 using docker commit. You must then create a new container from this image and verify that the installed packages, application files, and custom web page are available.",
+      "Your second assignment is to create the same customized Nginx environment using a Dockerfile. You must prepare the required application files on the Docker host and define the image configuration using Dockerfile instructions.",
+      "You must build an image named my-nginx-dockerfile:v1 and create a container named web-dockerfile from it. You must verify the application files, installed packages, environment variables, working directory, and web application.",
+      "Your third assignment is to create another image version using a build argument and to demonstrate the use of ADD by extracting a local archive into the image.",
+      "Finally, you must inspect the images, review their history, verify the running containers, and compare the two image creation methods."
+    ]
+  },
+  "tasks": [
+    {
+      "task_number": 1,
+      "title": "Download and Prepare the Base Nginx Image",
+      "steps": [
+        "Verify that Docker Engine is installed and running on the Docker host.",
+        "Display the available Docker images.",
+        "Pull the nginx:latest image from Docker Hub if it is not already available.",
+        "Verify that the nginx:latest image is available locally.",
+        "Inspect the nginx:latest image.",
+        "Identify the image repository, tag, image ID, and exposed container port.",
+        "Verify that the base Nginx image is available before creating the custom container."
+      ]
+    },
+    {
+      "task_number": 2,
+      "title": "Create and Configure the web-commit Container",
+      "steps": [
+        "Create and run a container named web-commit using the nginx:latest image",
+        "Start the container with an interactive Bash shell while keeping the container running in detached mode.",
+        "Verify that web-commit is running.",
+        "Access the web-commit container using docker exec.",
+        "Verify the operating system information inside the container.",
+        "Verify the current user inside the container.",
+        "Update the package repository information inside the container.",
+        "Install curl, vim, and iputils-ping inside the container.",
+        "Verify that curl, vim, and ping are installed successfully.",
+        "Create the directories /app/config and /app/data.",
+        "Create the file /app/config/app.conf.",
+        "Add the following exact content to app.conf:",
+        "This is LINOOP’s Docker application version 1.0, running in the development environment",
+        "Create the file /app/data/info.txt.",
+        "Add the following exact content to info.txt:",
+        "This is development application data",
+        "Verify the application directory structure and the contents of all created files."
+      ]
+    },
+    {
+      "task_number": 3,
+      "title": "Create a Custom Nginx Web Page Inside the Container",
+      "steps": [
+        "Remain inside the web-commit container.",
+        "Navigate to the Nginx document root directory /usr/share/nginx/html.",
+        "Create a custom index.html file.",
+        "Add the following exact content to index.html:",
+         "<h1>Welcome to LINOOP Docker Training</h1>",
+        "<h2>Custom Docker Image</h2>",
+        "<p>This image was created using docker commit.</p>",
+        "<p>Docker Training: Linux and DevOps</p>",
+        "Verify the contents of the custom index.html file.",
+        "Start the Nginx service inside the container.",
+        "Verify that the Nginx processes are running.",
+        "Verify the custom web page from inside the container.",
+        "Exit the container shell.",
+        "Verify that web-commit is still running."
+      ]
+    },
+    {
+      "task_number": 4,
+      "title": "Create a Custom Image Using docker commit",
+      "steps": [
+        "Verify that the web-commit container is running.",
+        "Create a custom image from web-commit named my-nginx-commit with the tag v1.",
+        "Verify that my-nginx-commit:v1 has been created successfully.",
+        "Display the available Docker images.",
+        "Inspect the my-nginx-commit:v1 image.",
+        "Verify the image configuration and default command.",
+        "Review the image history of my-nginx-commit:v1.",
+        "Verify that the custom image is available independently of the original web-commit container."
+      ]
+    },
+    {
+      "task_number": 5,
+      "title": "Run and Verify a Container from the Committed Image",
+      "steps": [
+        "Create and run a new container named web-commit-test using my-nginx-commit:v1.",
+        "Publish host port 8080 to container port 80.",
+        "Configure the container to start Nginx in the foreground.",
+        "Verify that web-commit-test is running.",
+        "Verify the published port mapping.",
+        "Access the custom web application through the published host port.",
+        "Verify that the custom LINOOP web page is displayed.",
+        "Access web-commit-test using docker exec.",
+        "Verify that curl, vim, and ping are available inside the new container.",
+        "Verify that /app/config and /app/data exist.",
+        "Verify the contents of /app/config/app.conf.",
+        "Verify the contents of /app/data/info.txt.",
+        "Verify that the custom index.html file is available inside the new container.",
+        "Exit the container shell.",
+        "Confirm that the changes made to web-commit were preserved in my-nginx-commit:v1."
+      ]
+    },
+    {
+      "task_number": 6,
+      "title": "Prepare the Dockerfile Build Context",
+      "steps": [
+        "Create a directory named /opt/docker-lab503 on the Docker host.",
+        "Create the config directory inside /opt/docker-lab503.",
+        "Create the files directory inside /opt/docker-lab503.",
+        "Create the file index.html in the /opt/docker-lab503 directory.",
+        "Add the following exact content to index.html:",
+        "<h1>Welcome to LINOOP Docker Training</h1>",
+        "<h2>Custom Docker Image</h2>",
+        "<p>This image was created using a Dockerfile.</p>",
+        "Create the file config/app.conf.",
+        "Add the following exact content to config/app.conf:",
+        " This is LINOOP’s Docker application version 2.0, running in the production environment.",
+        "Create the file files/info.txt.",
+        "Add the following exact content to files/info.txt:",
+        "This is production application data",
+        "Verify that the project directory contains index.html, config/app.conf, and files/info.txt.",
+        "Verify the contents of all application files on the Docker host."
+      ]
+    },
+    {
+      "task_number": 7,
+      "title": "Create a Dockerfile for the Custom Nginx Image",
+      "steps": [
+        "Create a file named Dockerfile inside /opt/docker-lab503.",
+        "Use nginx:latest as the base image.",
+        "Define a build argument named APP_VERSION with a default value of 1.0. (Hint: use ARG)",
+        "Define an environment variable named APP_NAME with the value LINOOP Docker Application. (Hint: use ENV)",
+        "Define an environment variable named APP_ENV with the value Production.",
+        "Set /app as the working directory.",
+        "Update the package repository information during the image build.",
+        "Install curl, vim, and iputils-ping during the image build.",
+        "Remove the package repository cache after package installation.",
+        "Create the directories /app/config and /app/data inside the image.",
+        "Copy config/app.conf from the build context to /app/config/app.conf.",
+        "Copy files/info.txt from the build context to /app/data/info.txt.",
+        "Copy index.html from the build context to /usr/share/nginx/html/index.html.",
+        "Declare container port 80 using the EXPOSE instruction.",
+        "Configure Nginx to start in the foreground when a container is created from the image. (Hint: CMD)",
+        "Save the Dockerfile.",
+        "Verify the Dockerfile contents and confirm that the required instructions are present."
+      ]
+    },
+    {
+      "task_number": 8,
+      "title": "Build the Custom Image Using Dockerfile",
+      "steps": [
+        "Navigate to /opt/docker-lab503 on the Docker host.",
+        "Build a custom image named my-nginx-dockerfile with the tag v1.",
+        "Use the current directory as the Docker build context.",
+        "Verify that the image build completes successfully.",
+        "Display the available Docker images.",
+        "Verify that my-nginx-dockerfile:v1 is available locally.",
+        "Inspect the custom image.",
+        "Verify the image working directory.",
+        "Verify the image environment variables.",
+        "Verify the image default command.",
+        "Verify the exposed container port.",
+        "Review the image history of my-nginx-dockerfile:v1."
+      ]
+    },
+    {
+      "task_number": 9,
+      "title": "Run and Verify a Container from the Dockerfile Image",
+      "steps": [
+        "Create and run a container named web-dockerfile using my-nginx-dockerfile:v1.",
+        "Run the container in detached mode.",
+        "Publish host port 8081 to container port 80.",
+        "Verify that web-dockerfile is running.",
+        "Verify the published port mapping.",
+        "Access the web application through the published host port.",
+        "Verify that the custom LINOOP web page is displayed.",
+        "Access web-dockerfile using docker exec.",
+        "Verify that the working directory is /app.",
+        "Verify that APP_NAME is available inside the container.",
+        "Verify that APP_ENV is available inside the container.",
+        "Verify that curl, vim, and ping are installed.",
+        "Verify that /app/config and /app/data exist.",
+        "Verify the contents of /app/config/app.conf.",
+        "Verify the contents of /app/data/info.txt.",
+        "Verify the contents of /usr/share/nginx/html/index.html.",
+        "Exit the container shell.",
+        "Confirm that the Dockerfile-based image contains the required application configuration and files."
+      ]
+    },
+    {
+      "task_number": 10,
+      "title": "Use ADD to Extract a Local Archive During Image Build",
+      "steps": [
+        "Navigate to the /opt/docker-lab503 project directory.",
+        "Create a directory named archive-data inside the project directory.",
+        "Create a file named add-info.txt inside archive-data.",
+        "Add the following exact content to add-info.txt:",
+        "This file was extracted using Docker ADD",
+        "Create a compressed tar archive named app-data.tar.gz containing the archive-data directory.",
+        "Verify that app-data.tar.gz exists in the project directory.",
+        "Update the Dockerfile to extract app-data.tar.gz into /app/data during the image build using the ADD instruction.",
+        "Build another custom image named my-nginx-dockerfile with the tag v2.",
+        "Verify that my-nginx-dockerfile:v2 has been created successfully.",
+        "Create a container named web-dockerfile-v2 using my-nginx-dockerfile:v2.",
+        "Publish host port 8082 to container port 80.",
+        "Verify that web-dockerfile-v2 is running.",
+        "Verify that /app/data/archive-data/add-info.txt exists inside the container.",
+        "Display the contents of add-info.txt inside the container.",
+        "Verify that the exact required content is available.",
+        "Verify that the web application is accessible through the published host port."
+      ]
+    },
+    {
+      "task_number": 11,
+      "title": "Final Container and Web Application Verification",
+      "steps": [
+        "Verify that web-commit is running.",
+        "Verify that web-commit-test is running.",
+        "Verify that web-dockerfile is running.",
+        "Verify that web-dockerfile-v2 is running.",
+        "Confirm that all required containers are running simultaneously.",
+        "Verify that web-commit-test publishes host port 8080 to container port 80.",
+        "Verify that web-dockerfile publishes host port 8081 to container port 80.",
+        "Verify that web-dockerfile-v2 publishes host port 8082 to container port 80.",
+        "Verify the web application through host port 8080.",
+        "Verify the web application through host port 8081.",
+        "Verify the web application through host port 8082.",
+        "Verify the application directories and configuration files inside the committed-image container.",
+        "Verify the application directories and configuration files inside the Dockerfile-based containers.",
+        "Verify that the custom images are available independently of the containers used to build or run them.",
+        "Confirm that the custom Nginx applications are accessible through their respective published host ports."
+      ]
+    }
+  ],
+  "completion_message": "Lab 503 completed successfully! You have created custom Docker images using docker commit and Dockerfile, installed additional packages, created application directories and configuration files, deployed custom Nginx web pages, used Dockerfile instructions, built image versions using ARG and ENV, extracted a local archive using ADD, inspected image configurations and histories, and deployed multiple containers using custom images."
+}
+
+
+

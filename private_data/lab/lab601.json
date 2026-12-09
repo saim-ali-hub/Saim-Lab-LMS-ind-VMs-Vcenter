@@ -1,0 +1,127 @@
+{
+  "lab_id": "lab601",
+  "title": "Lab 601 - Root Password, Network, Repository, Chrony, Autofs and Collaborative Directory",
+
+  "lab_objective": {
+    "description": "By the end of this lab, you should be able to:",
+    "objectives": [
+      "Reset the root password using the appropriate system recovery procedure.",
+      "Configure a static IPv4 address using NetworkManager.",
+      "Configure the system hostname.",
+      "Verify network connectivity and network configuration.",
+      "Configure BaseOS and AppStream YUM/DNF repositories.",
+      "Verify repository availability and package management functionality.",
+      "Configure Chrony as an NTP client.",
+      "Synchronize system time with a remote NTP server.",
+      "Configure NFS-based home directory mounting using Autofs.",
+      "Understand indirect maps and automatic mounting.",
+      "Configure automatic unmounting after an idle timeout.",
+      "Verify NFS-mounted home directories.",
+      "Create and configure collaborative directories.",
+      "Manage group ownership and directory permissions.",
+      "Understand and configure the setgid permission.",
+      "Understand and configure the sticky bit.",
+      "Apply Linux permissions to restrict unauthorized access."
+    ],
+    "scenario": [
+      "You have been assigned to configure two enterprise Linux servers as part of a system administration deployment. The first assignment requires you to recover the root account on rh-VPN_USER_NAME by resetting its password.",
+      "Your next assignment is to configure the network settings on rh-VPN_USER_NAME. The server must use a static IPv4 address based on its existing network configuration and must be assigned the required, nameserver, hostname and gateway.",
+      "The organization provides centralized software repositories. You must configure the BaseOS and AppStream repositories so that the server can install and manage software packages.",
+      "The infrastructure team also maintains a centralized time synchronization server. You must configure Chrony to synchronize the system clock with the designated NTP server.",
+      "The organization uses centralized NFS storage for user home directories. You must configure Autofs so that the home directory of user1 is automatically mounted under /rhome when accessed and automatically unmounted after the configured idle timeout.",
+      "Finally, the development team requires a shared directory where all members of the developers group can collaborate. You must configure the directory so that group members have full access, files automatically inherit the developers group, and users cannot delete files belonging to other users."
+    ]
+  },
+
+  "tasks": [
+    {
+      "task_number": 0,
+      "title": "Lab Set Up Instructions",
+      "steps": [
+        "Before beginning this lab, you must prepare your system by downloading and executing the provided RHCSA environment setup script.",
+        "Run the following command from your terminal (rh-VPN_USER_NAME):",
+        "scp linoop@10.90.0.203:/usr/local/bin/.wrapper_rh_machine_ex200.sh . && bash .wrapper_rh_machine_ex200.sh",
+        "When prompted, enter the password for the linoop user: abc123.",
+        "From the setup menu, select Option 1 and Option 4 only. After completing both options, select q to exit the setup utility.",
+        "Once the environment preparation is complete, proceed and perform all tasks on rh-VPN_USER_NAME"     
+      ]
+    },
+
+    {
+      "task_number": 1,
+      "title": "Reset the Root Password",
+      "steps": [
+        "Recover access to the root account on rh-VPN_USER_NAME.",
+        "Reset the root password to redhat.",
+        "Ensure that the new root password is successfully applied.",
+        "Reboot the system if required to complete the recovery procedure.",
+        "Verify that you can log in using the new root password."
+      ]
+    },
+
+    {
+      "task_number": 2,
+      "title": "Configure Static Network Settings and Hostname",
+      "steps": [
+        "Configure the network settings on rh-VPN_USER_NAME.",
+        "Configure the interface with a static IPv4 address using the existing IP address.",
+        "Use the subnet mask 255.255.252.0 (/22).",
+        "Configure the default gateway as 10.90.0.1.",
+        "Configure name server should be 192.168.111.50.",
+        "Configure the system hostname as servera.linoop.us.",
+        "Ensure that the network connection starts automatically at boot."
+      ]
+    },
+
+    {
+      "task_number": 3,
+      "title": "Configure YUM/DNF Software Repositories",
+      "steps": [
+        "Configure the BaseOS repository using the following repository URL: http://10.90.2.166/repos/BaseOS.",
+        "Configure the AppStream repository using the following repository URL: http://10.90.2.166/repos/AppStream."
+      ]
+    },
+
+    {
+      "task_number": 4,
+      "title": "Configure Chrony for Time Synchronization",
+      "steps": [
+        "Configure the system (rh-VPN_USER_NAME) as a Chrony client.",
+        "Use vm-VPN_USER_NAME as the designated NTP server.",
+        "Identify and use the IP address associated with vm-VPN_USER_NAME in the Chrony configuration.",
+        "Ensure that the Chrony service starts automatically at boot.",
+        "Verify that the system is synchronizing its time with the designated NTP server."
+      ]
+    },
+
+    {
+      "task_number": 5,
+      "title": "Configure Autofs for NFS Home Directories",
+      "steps": [
+        "Configure the system to automatically mount the NFS-exported home directory of user1 under /rhome.",
+        "The NFS server already configured on your vm-VPN_USER_NAME.",
+        "Identify the IP address of the NFS server.",
+        "The NFS server exports the directory /remoteusers.",
+        "The home directory of user1 is available through the NFS export at <ip_address_of_nfs_server>:/remoteusers.",
+        "Configure the system so that the home directory is mounted automatically when accessed and unmounted after the configured idle timeout."
+      ]
+    },
+
+    {
+      "task_number": 6,
+      "title": "Create and Configure a Collaborative Directory",
+      "steps": [
+        "Create a directory named /developers if not exist.",
+        "Ensure that a group named developers exists on the system.",
+        "Assign the developers group as the group owner of /developers.",
+        "Configure directory permissions so that the owner and members of the developers group have full access and no access to other users.",
+        "Configure special permissions so that files and subdirectories created inside /developers automatically inherit the developers group ownership.",
+        "Makesure users cannot delete or rename files belonging to other users within the collaborative directory.",
+        "Ensure that root retains administrative access to the directory."
+      ]
+    }
+  ],
+
+  "completion_message": "Congratulations! You have successfully completed Lab 601 - Root Password, Network, Repository, Chrony, Autofs and Collaborative Directory. You have recovered the root account, configured static network settings and hostname, established YUM/DNF repositories, configured Chrony time synchronization, implemented automatic NFS home directory mounting using Autofs, and created a secure collaborative directory using group ownership, setgid, and sticky bit permissions. You have successfully practiced essential Linux system administration tasks required for enterprise Linux environments and RHCSA EX200 preparation."
+}
+

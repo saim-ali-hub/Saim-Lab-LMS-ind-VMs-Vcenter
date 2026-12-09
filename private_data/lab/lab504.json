@@ -1,0 +1,273 @@
+{
+  "title": "Lab 504 - Docker Networking and Container Communication",
+  "lab_objective": {
+    "description": "By performing this lab, you will learn:",
+    "objectives": [
+      "Understand the purpose of Docker networking.",
+      "Understand how containers communicate with each other and external networks.",
+      "Understand the default Docker bridge network.",
+      "List and inspect Docker networks.",
+      "Create and manage user-defined bridge networks.",
+      "Understand the difference between the default bridge and user-defined bridge networks.",
+      "Run containers attached to a specific Docker network.",
+      "Verify communication between containers on the same user-defined bridge network.",
+      "Understand automatic DNS-based container name resolution on user-defined networks.",
+      "Verify network isolation between containers attached to different networks.",
+      "Connect an existing container to an additional Docker network.",
+      "Disconnect a container from a Docker network.",
+      "Inspect container network settings, IP addresses, gateways, and network attachments.",
+      "Publish container ports to Docker host ports.",
+      "Understand the difference between container-to-container communication and host-to-container port publishing.",
+      "Verify Docker network configurations and container connectivity.",
+      "Remove containers and user-defined Docker networks."
+    ],
+    "scenario": [
+      "You are a Linux administrator responsible for deploying multiple containerized applications that must communicate over isolated Docker networks.",
+      "Your first assignment is to inspect the existing Docker networks and understand the default bridge network. You must identify the available network drivers and inspect the default bridge configuration.",
+      "Your second assignment is to create a user-defined bridge network named frontend-net. You must deploy two containers named web1 and web2 on this network and verify that they can communicate with each other using container names.",
+      "Your third assignment is to create another user-defined bridge network named backend-net. You must deploy containers named app1 and app2 on this network and verify communication between them.",
+      "You must verify that containers attached to frontend-net cannot directly communicate with containers attached only to backend-net. You must then connect a container to both networks and verify that it can communicate with containers on each network.",
+      "Your fourth assignment is to deploy Nginx containers on a user-defined network and publish their container ports to different Docker host ports. You must verify web access from the Docker host.",
+      "Your fifth assignment is to inspect network configurations, container IP addresses, gateways, and network attachments. You must also disconnect and reconnect containers to networks and verify the resulting connectivity.",
+      "Finally, you must demonstrate the host and none network modes, verify their behavior, and clean up the containers and user-defined networks created during the lab."
+    ]
+  },
+  "tasks": [
+    {
+      "task_number": 1,
+      "title": "List and Inspect Existing Docker Networks",
+      "steps": [
+        "Verify that Docker Engine is installed and running on the Docker host.",
+        "Display all existing Docker networks.",
+        "Identify the default bridge network.",
+        "Identify the default host network.",
+        "Identify the default none network.",
+        "Inspect the default bridge network.",
+        "Identify the network driver used by the default bridge network.",
+        "Identify the subnet, gateway, and available network configuration details.",
+        "Inspect the host network.",
+        "Inspect the none network.",
+        "Review the available network drivers on the Docker host.",
+        "Confirm that Docker provides bridge, host, and none network drivers."
+      ]
+    },
+    {
+      "task_number": 2,
+      "title": "Create and Inspect a User-Defined Bridge Network",
+      "steps": [
+        "Create a user-defined bridge network named frontend-net.",
+        "Verify that frontend-net has been created successfully.",
+        "Display all Docker networks.",
+        "Inspect frontend-net.",
+        "Identify the network driver assigned to frontend-net.",
+        "Identify the subnet and gateway assigned to frontend-net.",
+        "Verify that frontend-net is a bridge network.",
+        "Confirm that frontend-net is separate from the default bridge network."
+      ]
+    },
+    {
+      "task_number": 3,
+      "title": "Deploy Containers on frontend-net",
+      "steps": [
+        "Pull the nginx:latest image from Docker Hub if it is not already available.",
+        "Pull the alpine:latest image from Docker Hub if it is not already available.",
+        "Create and run a container named web1 using nginx:latest.",
+        "Attach web1 to frontend-net.",
+        "Run web1 in detached mode.",
+        "Create and run a container named web2 using nginx:latest.",
+        "Attach web2 to frontend-net.",
+        "Run web2 in detached mode.",
+        "Verify that web1 and web2 are running.",
+        "Inspect frontend-net.",
+        "Verify that web1 and web2 are listed as connected containers.",
+        "Inspect the network settings of web1.",
+        "Inspect the network settings of web2.",
+        "Identify the IP address assigned to each container.",
+        "Verify that both containers are attached to the same user-defined bridge network."
+      ]
+    },
+    {
+      "task_number": 4,
+      "title": "Verify Container-to-Container Communication Using Container IP Addresses",
+      "steps": [
+        "Access the web1 container using docker exec.",
+        "Verify that network connectivity utilities are available inside web1.",
+        "Test connectivity from web1 to the IP address assigned to web2.",
+        "Verify that web1 can reach web2 over frontend-net.",
+        "Test HTTP connectivity from web1 to the Nginx service running in web2.",
+        "Verify that the Nginx service in web2 responds successfully.",
+        "Access the web2 container using docker exec.",
+        "Test connectivity from web2 to the IP address assigned to web1.",
+        "Verify that web2 can reach web1 over frontend-net.",
+        "Confirm that containers attached to the same user-defined bridge network can communicate using their network IP addresses."
+      ]
+    },
+    {
+      "task_number": 5,
+      "title": "Verify Container Name Resolution on frontend-net",
+      "steps": [
+        "Access the web1 container.",
+        "Resolve the container name web2 from inside web1.",
+        "Verify that web2 resolves to its frontend-net IP address.",
+        "Test connectivity from web1 to web2 using the container name.",
+        "Test HTTP connectivity from web1 to web2 using its container name.",
+        "Verify that the Nginx service responds when accessed by container name.",
+        "Access the web2 container.",
+        "Resolve the container name web1 from inside web2.",
+        "Verify that web1 resolves to its frontend-net IP address.",
+        "Confirm that user-defined bridge networks provide automatic container name resolution."
+      ]
+    },
+    {
+      "task_number": 6,
+      "title": "Create a Separate backend-net Network and Deploy Containers",
+      "steps": [
+        "Create a user-defined bridge network named backend-net.",
+        "Verify that backend-net has been created successfully.",
+        "Inspect backend-net.",
+        "Identify the subnet and gateway assigned to backend-net.",
+        "Create and run a container named app1 using alpine:latest.",
+        "Attach app1 to backend-net.",
+        "Keep app1 running so that it can be used for network testing.",
+        "Create and run a container named app2 using alpine:latest.",
+        "Attach app2 to backend-net.",
+        "Keep app2 running so that it can be used for network testing.",
+        "Verify that app1 and app2 are running.",
+        "Inspect backend-net.",
+        "Verify that app1 and app2 are listed as connected containers.",
+        "Identify the IP address assigned to app1.",
+        "Identify the IP address assigned to app2.",
+        "Verify that app1 and app2 are attached to backend-net."
+      ]
+    },
+    {
+      "task_number": 7,
+      "title": "Verify Network Communication and Isolation",
+      "steps": [
+        "Access app1 using docker exec.",
+        "Test connectivity from app1 to app2 using its container name.",
+        "Verify that app1 can communicate with app2 on backend-net.",
+        "Test connectivity from app2 to app1 using its container name.",
+        "Verify that app2 can communicate with app1 on backend-net.",
+        "Access web1 using docker exec.",
+        "Attempt to resolve app1 from inside web1.",
+        "Verify that app1 is not directly reachable by its container name from web1 while the containers are attached only to separate networks.",
+        "Attempt to communicate from web1 to the IP address assigned to app1.",
+        "Verify that containers attached only to separate user-defined bridge networks are isolated from each other.",
+        "Confirm that frontend-net and backend-net provide separate network environments."
+      ]
+    },
+    {
+      "task_number": 8,
+      "title": "Connect an Existing Container to an Additional Network",
+      "steps": [
+        "Connect the existing web1 container to backend-net.",
+        "Verify that web1 remains running after the additional network connection.",
+        "Inspect the web1 container network settings.",
+        "Verify that web1 is attached to both frontend-net and backend-net.",
+        "Inspect frontend-net and verify that web1 remains connected.",
+        "Inspect backend-net and verify that web1 is now connected.",
+        "Identify the IP address assigned to web1 on frontend-net.",
+        "Identify the IP address assigned to web1 on backend-net.",
+        "Access web1 using docker exec.",
+        "Resolve app1 from inside web1.",
+        "Verify that app1 can now be resolved from web1 through backend-net.",
+        "Test connectivity from web1 to app1 using its container name.",
+        "Verify that web1 can communicate with web2 through frontend-net.",
+        "Verify that web1 can communicate with app1 through backend-net.",
+        "Confirm that a container can be connected to multiple user-defined bridge networks."
+      ]
+    },
+    {
+      "task_number": 9,
+      "title": "Disconnect and Reconnect a Container to a Network",
+      "steps": [
+        "Disconnect web1 from backend-net.",
+        "Verify that web1 remains connected to frontend-net.",
+        "Inspect backend-net and verify that web1 is no longer listed as a connected container.",
+        "Inspect the network settings of web1.",
+        "Verify that web1 no longer has a backend-net network attachment.",
+        "Attempt to resolve app1 from inside web1.",
+        "Verify that app1 is no longer directly reachable from web1 through backend-net.",
+        "Reconnect web1 to backend-net.",
+        "Inspect backend-net and verify that web1 is connected again.",
+        "Access web1 using docker exec.",
+        "Resolve app1 from inside web1.",
+        "Verify that web1 can communicate with app1 again.",
+        "Confirm that Docker allows running containers to be connected to and disconnected from user-defined bridge networks."
+      ]
+    },
+    {
+      "task_number": 10,
+      "title": "Deploy Nginx Containers with Published Ports on a User-Defined Network",
+      "steps": [
+        "Create a user-defined bridge network named web-net.",
+        "Verify that web-net has been created successfully.",
+        "Create and run an Nginx container named nginx-web1.",
+        "Attach nginx-web1 to web-net.",
+        "Publish Docker host port 8091 to container port 80.",
+        "Run nginx-web1 in detached mode.",
+        "Create and run another Nginx container named nginx-web2.",
+        "Attach nginx-web2 to web-net.",
+        "Publish Docker host port 8092 to container port 80.",
+        "Run nginx-web2 in detached mode.",
+        "Verify that nginx-web1 and nginx-web2 are running.",
+        "Verify the published port mappings.",
+        "Inspect web-net and verify that both Nginx containers are connected.",
+        "Access the Nginx web application through Docker host port 8091.",
+        "Access the Nginx web application through Docker host port 8092.",
+        "Verify that both Nginx applications are accessible independently through their respective host ports.",
+        "Access nginx-web1 using docker exec.",
+        "Test HTTP communication from nginx-web1 to nginx-web2 using the container name.",
+        "Verify that container-to-container communication works without publishing the destination container port to the Docker host.",
+        "Confirm that published ports provide access from the Docker host while containers on the same network can communicate directly over the Docker network."
+      ]
+    },
+    {
+      "task_number": 11,
+      "title": "Inspect Docker Network and Container Configuration",
+      "steps": [
+        "Display all Docker networks.",
+        "Inspect frontend-net.",
+        "Inspect backend-net.",
+        "Inspect web-net.",
+        "Verify the network driver for each user-defined network.",
+        "Identify the subnet and gateway for each user-defined network.",
+        "Verify the containers attached to frontend-net.",
+        "Verify the containers attached to backend-net.",
+        "Verify the containers attached to web-net.",
+        "Inspect the network settings of web1.",
+        "Inspect the network settings of app1.",
+        "Inspect the network settings of nginx-web1.",
+        "Identify the IP address assigned to each container on its connected networks.",
+        "Identify the gateway and network interface information for the containers.",
+        "Verify the published port mappings of nginx-web1 and nginx-web2.",
+        "Confirm that Docker network inspection provides information about connected containers and network configuration."
+      ]
+    },
+    {
+      "task_number": 12,
+      "title": "Final Docker Network and Connectivity Verification",
+      "steps": [
+        "Display all running Docker containers.",
+        "Verify that web1 and web2 are running.",
+        "Verify that app1 and app2 are running.",
+        "Verify that nginx-web1 and nginx-web2 are running.",
+        "Verify that isolated-container is running.",
+        "Confirm that the required containers are attached to their intended Docker networks.",
+        "Verify that web1 and web2 can communicate over frontend-net.",
+        "Verify that app1 and app2 can communicate over backend-net.",
+        "Verify that web1 can communicate with app1 when attached to both frontend-net and backend-net.",
+        "Verify that nginx-web1 and nginx-web2 can communicate using container names over web-net.",
+        "Verify that nginx-web1 publishes host port 8091 to container port 80.",
+        "Verify that nginx-web2 publishes host port 8092 to container port 80.",
+        "Verify Nginx access through Docker host port 8091.",
+        "Verify Nginx access through Docker host port 8092.",
+        "Confirm that containers on separate user-defined bridge networks are isolated unless connected to a shared network or otherwise routed.",
+        "Confirm that container name resolution works on user-defined bridge networks.",
+        "Confirm that Docker network inspection displays network and container connectivity information."
+      ]
+    }
+  ],
+  "completion_message": "Lab 504 completed successfully! You have inspected Docker networks, created user-defined bridge networks, deployed containers on separate networks, verified container-to-container communication and DNS name resolution, practiced network isolation, connected and disconnected containers from networks, published container ports, inspected network configurations, and demonstrated host and none network modes."
+}

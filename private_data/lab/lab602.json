@@ -1,0 +1,96 @@
+{
+  "lab_id": "lab602",
+  "title": "Lab 602 - SELinux, User Management, Password Policies, Sudo and Default Permissions",
+ 
+  "lab_objective": {
+    "description": "On completion of this lab you will learn:",
+    "objectives": [
+      "Configuring SELinux.",
+      "Troubleshoot SELinux-related web server issues.",
+      "Managing local users and groups",
+      "Create user accounts with specific UIDs.",
+      "Create groups and manage user memberships.",
+      "Implementing password policies",
+      "Configure password aging and account expiration policies.",
+      "Configure passwordless sudo access for a group.",
+      "Configure default permissions for user-created files and directories."
+    ],
+    "scenario": [ "You are a Linux system administrator responsible for managing user accounts, group permissions, security policies, and SELinux configurations on a Red Hat Enterprise Linux server. Complete the following tasks according to the requirements."
+    ]
+  },
+
+  "tasks": [
+    {
+      "task_number": "0",
+      "title": "Lab Set Up Instructions",
+      "steps": [
+        "Before starting the lab, prepare your RHCSA virtual machine using the following command:",
+        "scp linoop@10.90.0.203:/usr/local/bin/.wrapper_rh_machine_ex200.sh . && bash .wrapper_rh_machine_ex200.sh",
+        "When prompted, enter the password: abc123",
+        "Select options 1 to prepare your virtual machine.",
+        "Once the preparation is complete, quit the setup utility by entering q.",
+        "Make sure your virtual machine is ready before proceeding with the lab tasks."
+      ]
+    },
+    {
+      "task_number": "1",
+      "title": "Configure SELinux",
+      "steps": [
+        "Troubleshoot the existing web server configuration and resolve the issues preventing the Apache HTTP server (httpd) from starting successfully.",
+        "Ensure that the web server runs successfully and serves the following content:",
+        "I am Enjoying RHCSA preparation",
+        "The web page must be accessible on port 83.",
+        "Do not modify the existing web server configuration."
+      ]
+    },
+    {
+      "task_number": "2",
+      "title": "Create a User with a Specific UID",
+      "steps": [
+        "Create a user account with the username alies and UID 1326.",
+        "Set the user's password to alies."
+      ]
+    },
+    {
+      "task_number": "3",
+      "title": "Create Users, a Group and Configure Group Memberships",
+      "steps": [
+        "Create a group named admins.",
+        "Create users max and bob, and add both users to the admins group as a secondary group. Do not modify their primary group memberships.",
+        "Create a user named sarah who must not have access to an interactive shell on the system.",
+        "Ensure that sarah is not a member of the admins group.",
+        "Set the password for both max and bob to passwd."
+      ]
+    },
+    {
+      "task_number": "4",
+      "title": "Configure Password Policies and Account Aging",
+      "steps": [
+        "Configure the system-wide password aging policy so that all newly created user accounts have a maximum password validity period of 90 days.",
+        "Configure the user account max according to the following requirements:",
+        "a) Set the password to redhat.",
+        "b) Force the user to change the password at the first login.",
+        "c) Set the account expiration date to 45 days from the current date."
+      ]
+    },
+    {
+      "task_number": "5",
+      "title": "Configure Passwordless Sudo Access for a Group",
+      "steps": [
+        "Configure sudo privileges for the group admins.",
+        "Members of the admins group must be able to execute all administrative commands using sudo without being prompted for a password."
+      ]
+    },
+    {
+      "task_number": "6",
+      "title": "Configure Default Permissions for User bob",
+      "steps": [
+        "Configure the default permissions for newly created files and directories belonging to user bob according to the following requirements:",
+        "a) All newly created regular files must have the default permissions -rw-rw-r-- (664).",
+        "b) Ensure that the permissions are applied automatically whenever bob creates new files or directories."
+      ]
+    }
+  ],
+  "completion_message": "Congratulations! You have successfully completed LAB 602 - SELinux and User Management."
+}
+

@@ -303,3 +303,5 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 299   hajra.iftikhar            2026-11-21 22:48:32    16     1      6%        
 300   hajra.iftikhar            2026-11-22 01:28:01    16     13     81%       
 301   hajra.iftikhar            2026-11-22 02:39:00    16     16     100%      
+302   waqar.zahoor              2026-11-25 05:38:42    16     16     100%      
+303   waqar.zahoor              2026-11-26 04:02:35    16     16     100%      

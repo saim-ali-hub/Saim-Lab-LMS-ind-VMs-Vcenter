@@ -77,7 +77,13 @@ if (!$session) {
     die("Unable to login to vCenter");
 }
 
-$vmName = getVmName($username);
+//$vmName = getVmName($username);
+$vmName = getVmName($username, $lab . '.json');
+
+if ($vmName === null) {
+    http_response_code(400);
+    exit("Unable to determine student VM for this lab.");
+}
 
 $vmId = getVmID($session, $vmName);
 

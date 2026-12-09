@@ -1,10 +1,10 @@
 {
   "lab_id": "lab226",
-  "title": "Remote Command Execution and File Transfer Using SSH and SCP",
+  "title": "Lab226 - Remote Command Execution and File Transfer Using SSH and SCP",
   "description": "Learn how to remotely execute commands using SSH and securely transfer files and directories between a personal VM and a remote Linux server using SCP.",
   
   "lab_objective": {
-   "description": "By completing this lab, students will learn how to:", 
+   "description": "By completing this lab, you will learn how to:", 
     "objectives": [
     "Connect to a remote Linux system using SSH.",
     "Execute commands remotely without opening an interactive shell.",

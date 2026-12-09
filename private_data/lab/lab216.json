@@ -23,22 +23,15 @@
       "Understand and use Linux process signals.",
       "Verify process changes and termination.",
       "Sort processes by CPU utilization."
-    ]
-  },
+    ],
 
   "scenario": [
     "You are working as a Linux system administrator for a production application server. The operations team has reported that several application processes are consuming resources, some background jobs are stuck, and one process needs to be identified and terminated without affecting unrelated services.",
     "Your task is to investigate, manage, and clean up the processes safely. You will identify processes by name and PID, monitor resource usage, manage background jobs, investigate parent and child process relationships, control process states, adjust process priorities, use Linux signals, and safely terminate processes.",
     "Throughout this lab, only work with processes that you create yourself when performing process termination or priority changes. Do not terminate, stop, or modify system-critical processes.",
     "Work like a Linux Administrator: identify the process first, investigate it, take the appropriate action, verify the result, and clean up all processes created during the lab."
-  ],
-
-  "important_notes": [
-    "Do not terminate or modify system-critical processes such as systemd, sshd, rsyslog, chronyd, or other services required by the operating system.",
-    "Before terminating a process, verify that it was created by you.",
-    "Do not use kill, pkill, renice, or other process-control commands against system-critical processes.",
-    "Clean up all processes created during this lab before completing the lab."
-  ],
+   ]
+  },
 
   "tasks": [
     {

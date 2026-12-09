@@ -389,3 +389,9 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 385   zara.khan                 2026-11-12 03:02:53    10     10     100%      
 386   muhammad.jahanzaib        2026-11-17 00:04:13    10     1      10%       
 387   muhammad.jahanzaib        2026-11-17 00:05:38    10     1      10%       
+388   anum.nasim                2026-11-29 18:26:57    10     6      60%       
+389   anum.nasim                2026-11-29 18:33:25    10     6      60%       
+390   hajra.iftikhar            2026-12-02 16:31:22    10     10     100%      
+391   hajra.iftikhar            2026-12-02 16:39:18    10     1      10%       
+392   hajra.iftikhar            2026-12-02 16:47:53    10     1      10%       
+393   kinza.afzal               2026-12-02 20:24:51    10     0      0%        

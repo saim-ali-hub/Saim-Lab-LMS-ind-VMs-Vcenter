@@ -207,3 +207,4 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 203   noor.fatima               2026-11-13 21:44:58    15     15     100%      
 204   waqar.zahoor              2026-11-23 19:40:54    15     15     100%      
 205   waqar.zahoor              2026-11-23 19:41:07    15     15     100%      
+206   waqar.zahoor              2026-11-26 03:51:36    15     15     100%      

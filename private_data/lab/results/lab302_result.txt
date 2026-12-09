@@ -194,3 +194,7 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 190   fakhr.rabbani             2026-11-15 00:43:57    12     11     92%       
 191   david.salame              2026-11-16 02:01:11    12     12     100%      
 192   sana.abbasi               2026-11-16 02:58:53    12     12     100%      
+193   saba.nawaz                2026-11-25 01:51:37    12     0      0%        
+194   syeda.khadija             2026-11-25 01:52:16    12     12     100%      
+195   saba.nawaz                2026-11-25 01:52:46    12     0      0%        
+196   anum.nasim                2026-11-25 01:59:06    12     12     100%      

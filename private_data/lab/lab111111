@@ -1,0 +1,665 @@
+validate_lab234_assessment() {
+
+    set +e
+    set +u
+    set +o pipefail
+
+    echo "<h2 style='color:#white;'>Checking Lab 234 - Linux Systems Administration - Assessment .</h2>"
+
+    TOTAL_TASKS=40
+    PASSED=0
+
+    LAB_NAME="Lab 234 - Linux Systems Administration - Assessment"
+    DATE=$(date "+%F %T")
+
+    STUDENT_HOME="$HOME"
+    LINUX_TEST="$STUDENT_HOME/linux_test"
+
+    # HELPERS
+    pass() {
+        echo "<div class='validation-pass'>✓ $1 – Pass</div>"
+        ((passED++))
+    }
+
+    fail() {
+        echo "<div class='validation-fail'>✗ $1 – Fail</div>"
+    }
+
+# Task 1 - Directory Navigation and Structure
+if [[ -d "$LINUX_TEST" &&
+      -d "$LINUX_TEST/documents" &&
+      -d "$LINUX_TEST/logs" &&
+      -d "$LINUX_TEST/scripts" &&
+      -d "$LINUX_TEST/backup" ]]; then
+    pass "Task 1 - linux_test directory structure"
+else
+    fail "Task 1 - linux_test directory structure"
+fi
+
+# Task 2 - File Creation and Management
+if [[ -f "$LINUX_TEST/documents/report.txt" &&
+      -f "$LINUX_TEST/documents/notes.txt" &&
+      -f "$LINUX_TEST/documents/summary.txt" ]]; then
+
+    report_content=$(cat "$LINUX_TEST/documents/report.txt" 2>/dev/null)
+    notes_content=$(cat "$LINUX_TEST/documents/notes.txt" 2>/dev/null)
+    summary_content=$(cat "$LINUX_TEST/documents/summary.txt" 2>/dev/null)
+
+    if [[ "$report_content" == "Linux system administration requires careful management of users, files, permissions, and services." &&
+          "$notes_content" == "Regular system monitoring helps identify configuration and performance issues." &&
+          "$summary_content" == "This document contains a summary of Linux administration activities." ]]; then
+        pass "Task 2 - required files and content"
+    else
+        fail "Task 2 - file content is incorrect"
+    fi
+else
+    fail "Task 2 - required files are missing"
+fi
+
+# Task 3 - File and Directory Operations
+if [[ -f "$LINUX_TEST/backup/report.txt" &&
+      -f "$LINUX_TEST/logs/summary.txt" &&
+      -f "$LINUX_TEST/scripts/summary.sh" &&
+      ! -f "$LINUX_TEST/documents/summary.txt" ]]; then
+
+    if cmp -s "$LINUX_TEST/logs/summary.txt" "$LINUX_TEST/scripts/summary.sh"; then
+        pass "Task 3 - file copy and move operations"
+    else
+        fail "Task 3 - summary.sh does not match summary.txt"
+    fi
+else
+    fail "Task 3 - required files are not in the expected locations"
+fi
+
+# Task 4 - Output Redirection
+if [[ -f "$LINUX_TEST/system_info.txt" ]]; then
+
+    if grep -Eqi "kernel|linux" "$LINUX_TEST/system_info.txt" &&
+       grep -Eqi "hostname" "$LINUX_TEST/system_info.txt" &&
+       grep -Eqi "uptime" "$LINUX_TEST/system_info.txt" &&
+       grep -Eqi "oracle|red hat|alma|centos|rocky|linux" "$LINUX_TEST/system_info.txt"; then
+        pass "Task 4 - system information file"
+    else
+        fail "Task 4 - system information is incomplete"
+    fi
+else
+    fail "Task 4 - system_info.txt missing"
+fi
+
+# Task 5 - Tar Archive
+if [[ -f "$LINUX_TEST/backup/documents_backup.tar" ]] &&
+   sudo tar -tf "$LINUX_TEST/backup/documents_backup.tar" >/dev/null 2>&1; then
+
+    if sudo tar -tf "$LINUX_TEST/backup/documents_backup.tar" 2>/dev/null |
+       grep -q "documents"; then
+        pass "Task 5 - documents tar archive"
+    else
+        fail "Task 5 - archive does not contain documents directory"
+    fi
+else
+    fail "Task 5 - documents_backup.tar missing or invalid"
+fi
+
+# Task 6 - Compressed Archive
+if [[ -f "$LINUX_TEST/backup/linux_test_backup.tar.gz" ]] &&
+   tar -tzf "$LINUX_TEST/backup/linux_test_backup.tar.gz" >/dev/null 2>&1; then
+
+    if tar -tzf "$LINUX_TEST/backup/linux_test_backup.tar.gz" 2>/dev/null |
+       grep -q "scripts"; then
+        pass "Task 6 - scripts gzip archive"
+    else
+        fail "Task 6 - archive does not contain scripts directory"
+    fi
+else
+    fail "Task 6 - linux_test_backup.tar.gz missing or invalid"
+fi
+
+# Task 7 - Find Files by Size
+if [[ -f "$LINUX_TEST/find_large_files.txt" ]]; then
+
+    valid=1
+
+    while IFS= read -r line; do
+        [[ -z "$line" ]] && continue
+
+        file=$(echo "$line" | awk '{print $NF}')
+
+        if [[ ! -f "$file" ]]; then
+            valid=0
+            break
+        fi
+
+        size=$(stat -c %s "$file" 2>/dev/null)
+
+        if [[ -z "$size" || "$size" -le 104857600 ]]; then
+            valid=0
+            break
+        fi
+    done < "$LINUX_TEST/find_large_files.txt"
+
+    if [[ "$valid" -eq 1 ]]; then
+        pass "Task 7 - large file search"
+    else
+        fail "Task 7 - invalid entries in find_large_files.txt"
+    fi
+else
+    fail "Task 7 - find_large_files.txt missing"
+fi
+
+# Task 8 - Find Files by Permission
+if [[ -f "$LINUX_TEST/setuid_files.txt" ]]; then
+
+    valid=1
+
+    while IFS= read -r file; do
+        [[ -z "$file" ]] && continue
+
+        if [[ ! -f "$file" ]]; then
+            valid=0
+            break
+        fi
+
+        perms=$(stat -c "%a" "$file" 2>/dev/null)
+
+        if ! stat -c "%A" "$file" 2>/dev/null | grep -q "s"; then
+            valid=0
+            break
+        fi
+    done < "$LINUX_TEST/setuid_files.txt"
+
+    if [[ "$valid" -eq 1 ]]; then
+        pass "Task 8 - setuid file search"
+    else
+        fail "Task 8 - invalid setuid entries"
+    fi
+else
+    fail "Task 8 - setuid_files.txt missing"
+fi
+
+# Task 9 - Grep Configuration Information
+if [[ -f "$LINUX_TEST/documents/root_entries.txt" ]]; then
+
+    if grep -qi "root" "$LINUX_TEST/documents/root_entries.txt"; then
+        pass "Task 9 - sshd_config root entries"
+    else
+        fail "Task 9 - root entries not found"
+    fi
+else
+    fail "Task 9 - root_entries.txt missing"
+fi
+
+# Task 10 - Process Identification
+if [[ -f "$LINUX_TEST/ssh_process.txt" ]]; then
+
+    if grep -Eqi "sshd|ssh" "$LINUX_TEST/ssh_process.txt"; then
+        if pgrep -x sshd >/dev/null 2>&1; then
+            pass "Task 10 - SSH server process"
+        else
+            fail "Task 10 - sshd process is not running"
+        fi
+    else
+        fail "Task 10 - ssh process information not found"
+    fi
+else
+    fail "Task 10 - ssh_process.txt missing"
+fi
+
+# Task 11 - Package Management
+if rpm -q vsftpd >/dev/null 2>&1; then
+    pass "Task 11 - vsfptd package installed"
+else
+    fail "Task 11 - vsftpd package is not installed"
+fi
+
+# Task 12 - Service Management
+if systemctl is-active --quiet vsftpd &&
+   systemctl is-enabled --quiet vsftpd; then
+    pass "Task 12 - vsftpd running and enabled"
+else
+    fail "Task 12 - vsftpd is not running and enabled"
+fi
+
+# Task 13 - Service Verification
+VSFTPD_STATUS="$LINUX_TEST/vsftpd_service_status.txt"
+
+if [[ -f "$VSFTPD_STATUS" ]]; then
+
+    if grep -Eqi "active|running" "$VSFTPD_STATUS" &&
+       grep -Eqi "enabled|enable" "$VSFTPD_STATUS"; then
+        pass "Task 13 - vsftpd service status file with correct info exist"
+    else
+        fail "Task 13 - vsftpd status information incomplete"
+    fi
+else
+    fail "Task 13 - vsftpd_service_status.txt missing"
+fi
+
+# Task 14 - User Creation
+if id linuxstudent >/dev/null 2>&1 &&
+   id jack >/dev/null 2>&1; then
+
+    if getent passwd linuxstudent >/dev/null &&
+       getent passwd jack >/dev/null; then
+        pass "Task 14 - users linuxstudent and jack"
+    else
+        fail "Task 14 - user account information incomplete"
+    fi
+else
+    fail "Task 14 - required users are missing"
+fi
+
+# Task 15 - Group Creation
+if getent group linuxadmins >/dev/null 2>&1; then
+    pass "Task 15 - linuxadmins group"
+else
+    fail "Task 15 - linuxadmins group missing"
+fi
+
+# Task 16 - Secondary Group
+if id linuxstudent 2>/dev/null | grep -qw linuxadmins; then
+    pass "Task 16 - linuxstudent is member of linuxadmins"
+else
+    fail "Task 16 - linuxstudent is not a member of linuxadmins"
+fi
+
+# Task 17 - User Account Locking
+if id jack >/dev/null 2>&1; then
+
+    jack_status=$(sudo passwd -S jack 2>/dev/null)
+
+    if echo "$jack_status" | awk '{print $2}' | grep -q "^L"; then
+        pass "Task 17 - jack account is locked"
+    else
+        fail "Task 17 - jack account is not locked"
+    fi
+else
+    fail "Task 17 - jack user does not exist"
+fi
+
+# Task 18 - File Permissions
+REPORT="$LINUX_TEST/documents/report.txt"
+
+if [[ -f "$REPORT" ]]; then
+
+    perms=$(stat -c "%a" "$REPORT")
+    owner=$(stat -c "%U" "$REPORT")
+
+    if [[ "$perms" == "640" ]]; then
+        pass "Task 18 - report.txt permissions"
+    else
+        fail "Task 18 - report.txt permissions are $perms"
+    fi
+else
+    fail "Task 18 - report.txt missing"
+fi
+
+# Task 19 - Directory Permissions
+DOCS="$LINUX_TEST/documents"
+
+if [[ -d "$DOCS" ]]; then
+
+    perms=$(stat -c "%a" "$DOCS")
+
+    if [[ "$perms" == "750" ]]; then
+        pass "Task 19 - documents directory permissions"
+    else
+        fail "Task 19 - documents directory permissions are $perms"
+    fi
+else
+    fail "Task 19 - documents directory missing"
+fi
+
+# Task 20 - File Ownership
+if [[ -f "$REPORT" ]]; then
+
+    group=$(stat -c "%G" "$REPORT")
+
+    if [[ "$group" == "linuxadmins" ]]; then
+        pass "Task 20 - report.txt group ownership"
+    else
+        fail "Task 20 - report.txt group is $group"
+    fi
+else
+    fail "Task 20 - report.txt missing"
+fi
+
+# Task 21 - User-Owned Project File
+PROJECT="/home/linuxstudent/project.txt"
+
+if [[ -f "$PROJECT" ]]; then
+
+    owner=$(stat -c "%U" "$PROJECT")
+    group=$(stat -c "%G" "$PROJECT")
+    perms=$(stat -c "%a" "$PROJECT")
+
+    if [[ "$owner" == "linuxstudent" &&
+          "$group" == "linuxadmins" &&
+          "$perms" == "640" ]]; then
+        pass "Task 21 - linuxstudent project file"
+    else
+        fail "Task 21 - project.txt ownership or permissions incorrect"
+    fi
+else
+    fail "Task 21 - project.txt missing"
+fi
+
+# Task 22 - Hard Link
+ORIGINAL="$LINUX_TEST/documents/original.txt"
+HARDLINK="$LINUX_TEST/documents/hardlink.txt"
+
+if [[ -f "$ORIGINAL" && -f "$HARDLINK" ]]; then
+
+    inode1=$(stat -c "%i" "$ORIGINAL")
+    inode2=$(stat -c "%i" "$HARDLINK")
+
+    if [[ "$inode1" == "$inode2" ]] &&
+       grep -q "I am creating hard link and this is my first attempt" "$ORIGINAL"; then
+        pass "Task 22 - hard link"
+    else
+        fail "Task 22 - hard link or content incorrect"
+    fi
+else
+    fail "Task 22 - hard link files missing"
+fi
+
+# Task 23 - Symbolic Link
+SOFTLINK="$LINUX_TEST/documents/softlink.txt"
+
+if [[ -L "$SOFTLINK" ]]; then
+
+    target=$(readlink "$SOFTLINK")
+
+    if [[ "$target" == "original.txt" ]]; then
+        pass "Task 23 - symbolic link"
+    else
+        fail "Task 23 - symbolic link target incorrect"
+    fi
+else
+    fail "Task 23 - softlink.txt missing"
+fi
+
+# Task 24 - Apache Installation
+if rpm -q httpd >/dev/null 2>&1; then
+    pass "Task 24 - Apache HTTP Server installed"
+else
+    fail "Task 24 - Apache HTTP Server is not installed"
+fi
+
+# Task 25 - Apache Service
+if systemctl is-active --quiet httpd &&
+   systemctl is-enabled --quiet httpd; then
+    pass "Task 25 - Apache running and enabled"
+else
+    fail "Task 25 - Apache is not running and enabled"
+fi
+
+# Task 26 - Web Content
+if [[ -f /var/www/html/index.html ]]; then
+
+    if grep -Fxq "<h1>LINOOP Linux Training Server</h1>" \
+        /var/www/html/index.html; then
+        pass "Task 26 - Apache web content"
+    else
+        fail "Task 26 - required web content not found"
+    fi
+else
+    fail "Task 26 - index.html missing"
+fi
+
+# Task 27 - Apache Network Listening
+if sudo ss -lntp 2>/dev/null |
+   grep -Eq ':(9090)[[:space:]]'; then
+    pass "Task 27 - Apache listening on port 9090"
+else
+    fail "Task 27 - port 9090 is not listening"
+fi
+
+# Task 28 - Web Server Verification
+if curl -s http://127.0.0.1:9090 2>/dev/null |
+   grep -q "LINOOP Linux Training Server"; then
+    pass "Task 28 - Apache web page retrieval"
+else
+    fail "Task 28 - Apache page could not be retrieved"
+fi
+
+# Task 29 - Create and Configure Network Team
+if nmcli connection show team0 >/dev/null 2>&1 &&
+   nmcli connection show team0-port192 >/dev/null 2>&1 &&
+   nmcli connection show team0-port224 >/dev/null 2>&1; then
+
+    if nmcli connection show team0-port192 | grep -q "ens192" &&
+       nmcli connection show team0-port224 | grep -q "ens224"; then
+        pass "Task 29 - team0 and team port profiles"
+    else
+        fail "Task 29 - team port assignments incorrect"
+    fi
+else
+    fail "Task 29 - required team profiles missing"
+fi
+
+# Task 30 - Configure Team Network Settings
+TEAM_IP="$STUDENT_IP"
+
+if [[ -n "$TEAM_IP" ]]; then
+
+    team_ip_ok=0
+    gateway_ok=0
+    dns_ok=0
+
+    if nmcli -g IP4.ADDRESS device show team0 2>/dev/null |
+       grep -q "$TEAM_IP/22"; then
+        team_ip_ok=1
+    fi
+
+    if nmcli -g IP4.GATEWAY device show team0 2>/dev/null |
+       grep -q "10.90.0.1"; then
+        gateway_ok=1
+    fi
+
+    dns_values=$(nmcli -g IP4.DNS device show team0 2>/dev/null)
+
+    if echo "$dns_values" | grep -q "192.168.111.50" &&
+       echo "$dns_values" | grep -q "8.8.8.8"; then
+        dns_ok=1
+    fi
+
+    if [[ "$team_ip_ok" -eq 1 &&
+          "$gateway_ok" -eq 1 &&
+          "$dns_ok" -eq 1 ]]; then
+        pass "Task 30 - team0 network configuration"
+    else
+        fail "Task 30 - team0 IP, gateway, or DNS configuration"
+    fi
+else
+    fail "Task 30 - STUDENT_IP is not available"
+fi
+
+# Task 31 - Verify Team Configuration
+if nmcli device status 2>/dev/null | grep -q "team0" &&
+   nmcli connection show team0 >/dev/null 2>&1; then
+
+    team_config=$(nmcli connection show team0 2>/dev/null)
+
+    if echo "$team_config" | grep -qi "activebackup" ||
+       sudo teamdctl team0 state 2>/dev/null | grep -qi "activebackup"; then
+
+        if nmcli connection show team0-port192 >/dev/null 2>&1 &&
+           nmcli connection show team0-port224 >/dev/null 2>&1; then
+            pass "Task 31 - team0 configuration"
+        else
+            fail "Task 31 - team port profiles incomplete"
+        fi
+    else
+        fail "Task 31 - team0 is not configured for Active-Backup"
+    fi
+else
+    fail "Task 31 - team0 is not operational"
+fi
+
+# Task 32 - Test Active-Backup Failover
+if sudo teamdctl team0 state 2>/dev/null |
+   grep -qi "activebackup"; then
+
+    team_state=$(sudo teamdctl team0 state 2>/dev/null)
+
+    if echo "$team_state" | grep -qi "link_watch" ||
+       echo "$team_state" | grep -qi "active"; then
+        pass "Task 32 - Active-Backup failover configuration"
+    else
+        fail "Task 32 - Active-Backup state could not be verified"
+    fi
+else
+    fail "Task 32 - team0 Active-Backup state not detected"
+fi
+
+# Task 33 - Partition the Additional Disk
+if sudo lsblk -dn -o NAME /dev/sdb >/dev/null 2>&1; then
+
+    p1=$(sudo lsblk -dn -o NAME /dev/sdb1 2>/dev/null)
+    p2=$(sudo lsblk -dn -o NAME /dev/sdb2 2>/dev/null)
+    p3=$(sudo lsblk -dn -o NAME /dev/sdb3 2>/dev/null)
+    p4=$(sudo lsblk -dn -o NAME /dev/sdb4 2>/dev/null)
+
+    if [[ -n "$p1" && -n "$p2" && -n "$p3" && -n "$p4" ]]; then
+        pass "Task 33 - /dev/sdb partition structure"
+    else
+        fail "Task 33 - required /dev/sdb partitions are missing"
+    fi
+else
+    fail "Task 33 - /dev/sdb not found"
+fi
+
+# Task 34 - Configure Persistent Swap
+if sudo swapon --show=NAME --noheadings 2>/dev/null |
+   grep -q "/dev/sdb1"; then
+
+    if grep -Eq '^[[:space:]]*/dev/sdb1[[:space:]]' /etc/fstab ||
+       grep -Eq '^[[:space:]]*[^#]+[[:space:]]+none[[:space:]]+swap' /etc/fstab; then
+        pass "Task 34 - persistent swap"
+    else
+        fail "Task 34 - swap is active but not persistent"
+    fi
+else
+    fail "Task 34 - /dev/sdb1 is not active swap"
+fi
+
+# Task 35 - Create LVM Physical Volumes and VG
+if sudo pvs --noheadings -o pv_name 2>/dev/null |
+   grep -qw "/dev/sdb2" &&
+   sudo pvs --noheadings -o pv_name 2>/dev/null |
+   grep -qw "/dev/sdb3" &&
+   sudo vgs --noheadings -o vg_name 2>/dev/null |
+   grep -qw "vg-app"; then
+
+    pass "Task 35 - LVM physical volumes and vg-app"
+else
+    fail "Task 35 - LVM physical volumes or vg-app missing"
+fi
+
+# Task 36 - Create and Mount Application LV
+if sudo lvs vg-app/lv-app >/dev/null 2>&1 &&
+   findmnt /app >/dev/null 2>&1; then
+
+    fs_type=$(findmnt -n -o FSTYPE /app 2>/dev/null)
+
+    if [[ "$fs_type" == "xfs" ]] &&
+       grep -Eq '[[:space:]]/app[[:space:]]' /etc/fstab; then
+        pass "Task 36 - lv-app XFS mounted at /app"
+    else
+        fail "Task 36 - /app filesystem or persistence incorrect"
+    fi
+else
+    fail "Task 36 - lv-app or /app is missing"
+fi
+
+# Task 37 - Extend Application Storage
+if sudo lvs vg-app/lv-app >/dev/null 2>&1 &&
+   findmnt /app >/dev/null 2>&1; then
+
+    lv_size=$(sudo lvs --noheadings --units m --nosuffix \
+        -o lv_size vg-app/lv-app 2>/dev/null | awk '{print int($1)}')
+
+    fs_type=$(findmnt -n -o FSTYPE /app 2>/dev/null)
+
+    app_size=$(df -BM /app 2>/dev/null |
+        awk 'NR==2 {gsub("M","",$2); print int($2)}')
+
+    if [[ "$lv_size" -ge 800 &&
+          "$lv_size" -le 900 &&
+          "$fs_type" == "xfs" &&
+          "$app_size" -ge 770 &&
+          "$app_size" -le 840 ]]; then
+
+        if [[ -f "$LINUX_TEST/lv-app" ]]; then
+            pass "Task 37 - lv-app and XFS filesystem extended"
+        else
+            fail "Task 37 - lv-app verification file missing"
+        fi
+    else
+        fail "Task 37 - lv-app or XFS filesystem size is outside expected range"
+    fi
+else
+    fail "Task 37 - lv-app or /app missing"
+fi
+
+# Task 38 - Expand Volume Group and Logical Volume
+if sudo pvs /dev/sdb4 >/dev/null 2>&1 &&
+   sudo vgs vg-app >/dev/null 2>&1 &&
+   sudo lvs vg-app/lv-app >/dev/null 2>&1; then
+
+    pv_vg=$(sudo pvs --noheadings -o vg_name /dev/sdb4 2>/dev/null |
+        xargs)
+
+    app_size=$(df -BM /app 2>/dev/null |
+        awk 'NR==2 {gsub("M","",$2); print int($2)}')
+
+    fs_type=$(findmnt -n -o FSTYPE /app 2>/dev/null)
+
+    if [[ "$pv_vg" == "vg-app" &&
+          "$fs_type" == "xfs" &&
+          "$app_size" -ge 1400 &&
+          "$app_size" -le 1600 ]]; then
+
+        pass "Task 38 - final LVM and filesystem expansion"
+    else
+        fail "Task 38 - final LVM or filesystem expansion is incorrect"
+    fi
+else
+    fail "Task 38 - /dev/sdb4 or LVM configuration is incomplete"
+fi
+
+# Task 39 - Mount and Verify NFS Share
+if findmnt /mnt/nfs_share >/dev/null 2>&1; then
+
+    nfs_type=$(findmnt -n -o FSTYPE /mnt/nfs_share 2>/dev/null)
+
+    if [[ "$nfs_type" == "nfs" || "$nfs_type" == "nfs4" ]] &&
+       [[ -f /mnt/nfs_share/server_test.txt ]]; then
+        pass "Task 39 - NFS share mounted and accessible"
+    else
+        fail "Task 39 - NFS filesystem or server_test.txt not available"
+    fi
+else
+    fail "Task 39 - /mnt/nfs_share is not mounted"
+fi
+
+# Task 40 - Persistent NFS Mount and Client File
+CLIENT_FILE="/mnt/nfs_share/client_test.txt"
+
+if [[ -f "$CLIENT_FILE" ]]; then
+
+    content=$(cat "$CLIENT_FILE" 2>/dev/null)
+
+    if [[ "$content" == "This file was created on the NFS client for NFS share verification." ]]; then
+
+        if grep -Eq '[[:space:]]/mnt/nfs_share[[:space:]]' /etc/fstab; then
+            pass "Task 40 - persistent NFS mount and client file"
+        else
+            fail "Task 40 - NFS mount is not persistent"
+        fi
+    else
+        fail "Task 40 - client_test.txt content is incorrect"
+    fi
+else
+    fail "Task 40 - client_test.txt missing"
+fi

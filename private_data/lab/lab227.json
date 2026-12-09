@@ -1,6 +1,6 @@
 {
   "lab_id": "lab227",
-  "title": "SSH Remote Command Execution and SCP File Transfer - Advance",
+  "title": "Lab227 - SSH Remote Command Execution and SCP File Transfer - Advance",
   "description": "Practice SSH remote command execution and SCP file transfers between a personal Linux VM and a remote Linux server. The remote server has been preconfigured with a fixed directory structure and files. Students will transfer individual files, directories, and create a remote file using SSH.",
 
   "lab_objective": {

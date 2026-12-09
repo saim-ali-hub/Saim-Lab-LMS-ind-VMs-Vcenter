@@ -1,6 +1,6 @@
 {
   "lab_id": "lab222",
-  "title": "Lab 222: Linux Package Management — Advanced",
+  "title": "Lab 222 - Linux Package Management — Advanced",
   "description": "The objective of this lab is to develop practical skills in advanced Linux package management using DNF and RPM, including identifying the package manager, inspecting installed packages, searching repositories, displaying package information, determining package installation status, identifying package providers, installing and removing packages, examining RPM metadata, listing package-owned files, determining file ownership, checking for available updates, and inspecting enabled repositories.",
   "lab_objective": {
     "description": "The objective of this lab is to develop practical skills in managing and inspecting Linux software packages using DNF and RPM.",

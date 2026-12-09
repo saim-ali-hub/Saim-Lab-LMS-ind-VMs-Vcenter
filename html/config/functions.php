@@ -1,9 +1,68 @@
 <?php
 require_once __DIR__."/config.php";
 
-function getVmName($student)
+//function getVmName($student)
+//{
+//    return VM_PREFIX . strtolower($student);
+//}
+
+function getVmTypeForLab($lab)
 {
-    return VM_PREFIX . strtolower($student);
+    $listFile = '/var/www/private_data/lab/list.json';
+
+    if (!file_exists($listFile)) {
+        error_log("Lab list.json not found: " . $listFile);
+        return null;
+    }
+
+    $labs = json_decode(file_get_contents($listFile), true);
+
+    if (!is_array($labs)) {
+        error_log("Invalid list.json");
+        return null;
+    }
+
+    $labFile = basename($lab);
+
+    if (!preg_match('/^lab[0-9]+\.json$/', $labFile)) {
+        error_log("Invalid lab filename: " . $labFile);
+        return null;
+    }
+
+    foreach ($labs as $item) {
+
+        if (
+            isset($item['file'], $item['category']) &&
+            $item['file'] === $labFile
+        ) {
+
+            if (strcasecmp(trim($item['category']), 'RHCSA') === 0) {
+                return 'rh';
+            }
+
+            return 'vm';
+        }
+    }
+
+    error_log("Lab not found in list.json: " . $labFile);
+
+    return null;
+}
+
+
+function getVmName($student, $lab)
+{
+    $vmType = getVmTypeForLab($lab);
+
+    if ($vmType === null) {
+        return null;
+    }
+
+    if ($vmType === 'rh') {
+        return 'rh-' . strtolower($student);
+    }
+
+    return 'vm-' . strtolower($student);
 }
 
 function getVmID($sessionId, $vmName)
@@ -126,7 +185,7 @@ function getGuestIP($sessionId, $vmId)
      *     "ip": {
      *       "ip_addresses": [
      *         {
-     *           "ip_address": "192.168.111.188"
+     *           "ip_address": "10.90.0.203"
      *         }
      *       ]
      *     }
