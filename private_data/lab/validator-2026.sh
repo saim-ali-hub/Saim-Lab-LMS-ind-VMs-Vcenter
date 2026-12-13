@@ -23900,7 +23900,7 @@ validate_lab602_RHCSA() {
 
     echo "<h2>Checking Lab 602 - SELinux, User Management, Password Policies, Sudo and Default Permissions.</h2>"
 
-    TOTAL_TASKS=27
+    TOTAL_TASKS=41
     PASSED=0
 
     LAB_NAME="Lab 602 - SELinux, User Management, Password Policies, Sudo and Default Permissions."
@@ -23914,7 +23914,7 @@ validate_lab602_RHCSA() {
     INDEX_FILE="$WEB_ROOT/index.html"
 
     HTTP_PORT="83"
-    WEB_CONTENT="I am Enjoying RHCSA preparation"
+    WEB_CONTENT="I am Enjoying RHCSA Preparation"
 
     USER_UID="1326"
     USER_NAME="alies"
@@ -23936,6 +23936,52 @@ validate_lab602_RHCSA() {
         else
             sudo -n "$@"
         fi
+    }
+    
+    podman_as() {
+    local USER_NAME="$1"
+    shift
+
+    local USER_INFO USER_UID USER_HOME
+
+    USER_INFO=$(getent passwd "$USER_NAME")
+    [[ -n "$USER_INFO" ]] || return 1
+
+    USER_UID=$(echo "$USER_INFO" | cut -d: -f3)
+    USER_HOME=$(echo "$USER_INFO" | cut -d: -f6)
+
+    root_cmd runuser -u "$USER_NAME" -- \
+        env \
+        HOME="$USER_HOME" \
+        USER="$USER_NAME" \
+        LOGNAME="$USER_NAME" \
+        XDG_RUNTIME_DIR="/run/user/$USER_UID" \
+        bash -c 'cd "$HOME" && exec podman "$@"' bash "$@"
+   }
+
+   user_systemctl() {
+    local USER_NAME="$1"
+    shift
+
+    local USER_INFO USER_UID USER_HOME
+
+    USER_INFO=$(getent passwd "$USER_NAME")
+
+    if [[ -z "$USER_INFO" ]]; then
+        return 1
+    fi
+
+    USER_UID=$(echo "$USER_INFO" | cut -d: -f3)
+    USER_HOME=$(echo "$USER_INFO" | cut -d: -f6)
+
+    root_cmd runuser -u "$USER_NAME" -- \
+        env \
+        HOME="$USER_HOME" \
+        USER="$USER_NAME" \
+        LOGNAME="$USER_NAME" \
+        XDG_RUNTIME_DIR="/run/user/$USER_UID" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$USER_UID/bus" \
+        systemctl --user "$@"
     }
 
     pass() {
@@ -24002,12 +24048,12 @@ validate_lab602_RHCSA() {
 
     # Task 1f - Website content
 
-    if [[ -f "$INDEX_FILE" ]] &&
-       grep -Fxq "$WEB_CONTENT" "$INDEX_FILE"; then
-        pass "Task 1f: Website index.html contains the required content"
-    else
-        fail "Task 1f: Website index.html content is incorrect"
-    fi
+    if curl -fsS --max-time 5 http://localhost:83 2>/dev/null |
+   grep -Fq -- "$WEB_CONTENT"; then
+    pass "Task 1f: Website serves the required content on port 83"
+else
+    fail "Task 1f: Website content is incorrect or unavailable on port 83"
+fi
 
     # ------------------------------------------------------------
     # TASK 2 - USER CREATION WITH SPECIFIC UID
@@ -24165,19 +24211,21 @@ validate_lab602_RHCSA() {
 
     # Task 4c - max account expiration date
 
-    MAX_EXPIRY=$(root_cmd chage -l max 2>/dev/null |
-        awk -F: '/Account expires/ {
-            sub(/^[[:space:]]+/, "", $2)
-            print $2
-        }')
+MAX_EXPIRY=$(root_cmd env LC_ALL=C chage -l max 2>/dev/null |
+    awk -F: '/Account expires/ {
+        sub(/^[[:space:]]+/, "", $2)
+        print $2
+    }')
 
-    EXPECTED_EXPIRY=$(date -d "+45 days" +%F)
+MAX_EXPIRY_ISO=$(date -d "$MAX_EXPIRY" +%F 2>/dev/null)
+EXPECTED_EXPIRY=$(date -d "+45 days" +%F)
 
-    if [[ "$MAX_EXPIRY" == "$EXPECTED_EXPIRY" ]]; then
-        pass "Task 4c: User max account expiration is configured for 45 days"
-    else
-        fail "Task 4c: User max account expiration date is incorrect"
-    fi
+if [[ -n "$MAX_EXPIRY_ISO" &&
+      "$MAX_EXPIRY_ISO" == "$EXPECTED_EXPIRY" ]]; then
+    pass "Task 4c: User max account expiration is configured for 45 days"
+else
+    fail "Task 4c: User max account expiration date is incorrect"
+fi
 
     # ------------------------------------------------------------
     # TASK 5 - PASSWORDLESS SUDO CONFIGURATION
@@ -24211,48 +24259,305 @@ validate_lab602_RHCSA() {
         fail "Task 5c: User bob does not have passwordless sudo access"
     fi
 
+
     # ------------------------------------------------------------
-    # TASK 6 - USER UMASK AND DEFAULT PERMISSIONS
+    # TASK 6 - INSTALL RPM DEVELOPMENT TOOLS
     # ------------------------------------------------------------
 
-    TASK6_PASS=0
+    # Task 6a - Package group installation
 
-    # Task 6a - bob default umask
+    if root_cmd dnf -q group list --installed 2>/dev/null |
+        grep -Fq "RPM Development Tools"; then
 
-    BOB_UMASK=$(root_cmd su - bob -s /bin/bash -c 'umask' 2>/dev/null)
+        pass "Task 6a: RPM Development Tools package group is installed"
 
-    if [[ "$BOB_UMASK" == "0002" ]]; then
-        pass "Task 6a: User bob has default umask 002"
     else
-        fail "Task 6a: User bob does not have default umask 002"
+
+        fail "Task 6a: RPM Development Tools package group is not installed"
+
     fi
 
-    # Task 6b - file and directory permissions
 
-    FILE_MODE=$(root_cmd su - bob -s /bin/bash -c \
-        'umask 002; f=$(mktemp); stat -c "%a" "$f"; rm -f "$f"' 2>/dev/null)
+    # ------------------------------------------------------------
+    # TASK 7 - BUILD CONTAINER IMAGE AS LINDA
+    # ------------------------------------------------------------
 
-    DIR_MODE=$(root_cmd su - bob -s /bin/bash -c \
-        'umask 002; d=$(mktemp -d); stat -c "%a" "$d"; rmdir "$d"' 2>/dev/null)
+    # Task 7a - Verify webimage
 
-    if [[ "$FILE_MODE" == "664" && "$DIR_MODE" == "775" ]]; then
-        pass "Task 6b: User bob creates files with 664 and directories with 775 permissions"
+    if podman_as linda image exists webimage >/dev/null 2>&1; then
+
+        pass "Task 7a: Container image webimage exists for user linda"
+
     else
-        fail "Task 6b: User bob default file or directory permissions are incorrect"
+
+        fail "Task 7a: Container image webimage is missing for user linda"
+
     fi
 
-    # Task 6c - verify umask persists in login configuration
 
-    BOB_HOME=$(root_cmd getent passwd bob 2>/dev/null | cut -d: -f6)
+    # ------------------------------------------------------------
+    # TASK 8 - CREATE AND CONFIGURE CONTAINER AS LINDA
+    # ------------------------------------------------------------
 
-    if [[ -n "$BOB_HOME" ]] &&
-       root_cmd grep -REq '^[[:space:]]*umask[[:space:]]+002([[:space:]]*)$' \
-           "$BOB_HOME/.bash_profile" "$BOB_HOME/.bashrc" \
-           /etc/profile /etc/bashrc 2>/dev/null; then
-        pass "Task 6c: User bob umask 002 is configured persistently"
-    else
-        fail "Task 6c: User bob umask 002 is not configured persistently"
+    LINDA_CONTAINER="myweb"
+    LINDA_SERVICE="container-myweb.service"
+
+    # Task 8a - Container existence, image and running status
+
+    LINDA_EXISTS=0
+    LINDA_RUNNING=""
+    LINDA_IMAGE=""
+
+    if podman_as linda container exists "$LINDA_CONTAINER" \
+        >/dev/null 2>&1; then
+
+        LINDA_EXISTS=1
+
+        LINDA_RUNNING=$(podman_as linda inspect myweb \
+            --format '{{.State.Running}}' 2>/dev/null)
+
+        LINDA_IMAGE=$(podman_as linda inspect myweb \
+            --format '{{.Config.Image}}' 2>/dev/null)
+
     fi
+     
+    # Check whether lingering is enabled for a user
+check_linger() {
+    local USER_NAME="$1"
+    local LINGER_STATUS
+
+    LINGER_STATUS=$(root_cmd loginctl show-user "$USER_NAME" \
+        -p Linger --value 2>/dev/null)
+
+    [[ "$LINGER_STATUS" == "yes" ]]
+}
+
+    if [[ "$LINDA_EXISTS" -eq 1 &&
+          "$LINDA_RUNNING" == "true" &&
+          "$LINDA_IMAGE" == *"webimage"* ]]; then
+
+        pass "Task 8a: Container myweb exists, uses webimage and is running"
+
+    else
+
+        fail "Task 8a: Container myweb is missing or incorrectly configured"
+
+    fi
+
+
+    # Task 8b - Port publishing
+
+    LINDA_PORT=$(podman_as linda port myweb 8080/tcp 2>/dev/null)
+
+    if echo "$LINDA_PORT" | grep -Eq '(^|:)8090$'; then
+
+        pass "Task 8b: Container port 8080 is published on host port 8090"
+
+    else
+
+        fail "Task 8b: Container port publishing is incorrect"
+
+    fi
+
+
+    # Task 8c - Host directories
+
+    if [[ -d /opt/myactions && -d /opt/myplans ]]; then
+
+        pass "Task 8c: Host directories /opt/myactions and /opt/myplans exist"
+
+    else
+
+        fail "Task 8c: Required host directories are missing"
+
+    fi
+
+
+    # Task 8d - Volume mounts
+
+    LINDA_MOUNTS=$(podman_as linda inspect myweb \
+        --format '{{range .Mounts}}{{.Source}}|{{.Destination}} {{end}}' \
+        2>/dev/null)
+
+    if echo "$LINDA_MOUNTS" | grep -Fq '/opt/myactions|/tmp/data1' &&
+       echo "$LINDA_MOUNTS" | grep -Fq '/opt/myplans|/tmp/data2'; then
+
+        pass "Task 8d: Both host directories are correctly mounted inside myweb"
+
+    else
+
+        fail "Task 8d: Container volume mounts are incorrect"
+
+    fi
+
+    # Task 8e - Systemd service container-myweb
+    if root_cmd test -f /home/linda/.config/systemd/user/container-myweb.service; then
+    pass "Task 8e: Systemd service container-myweb.service exists"
+else
+    fail "Task 8e: Systemd service container-myweb.service is missing or has incorrect ownership"
+fi
+
+    # Task 8f - Systemd service enabled
+
+    if user_systemctl linda is-enabled "$LINDA_SERVICE" \
+        >/dev/null 2>&1; then
+
+        pass "Task 8f: Container systemd service is enabled for user linda"
+
+    else
+
+        fail "Task 8f: Container systemd service is not enabled for user linda"
+
+    fi
+
+
+    # Task 8g - Lingering enabled
+
+    if check_linger linda; then
+
+        pass "Task 8g: Lingering is enabled for user linda"
+
+    else
+
+        fail "Task 8g: Lingering is not enabled for user linda"
+
+    fi
+
+
+    # ------------------------------------------------------------
+    # TASK 9 - BUILD CONTAINER IMAGE AS PARADISE
+    # ------------------------------------------------------------
+
+    # Task 9a - Verify new_webimage
+
+    if podman_as paradise image exists new_webimage >/dev/null 2>&1; then
+
+        pass "Task 9a: Container image new_webimage exists for user paradise"
+
+    else
+
+        fail "Task 9a: Container image new_webimage is missing for user paradise"
+
+    fi
+
+
+    # ------------------------------------------------------------
+    # TASK 10 - CREATE AND CONFIGURE CONTAINER AS PARADISE
+    # ------------------------------------------------------------
+
+    PARADISE_CONTAINER="myweb1"
+    PARADISE_SERVICE="container-myweb1.service"
+
+    # Task 10a - Container existence, image and running status
+
+    PARADISE_EXISTS=0
+    PARADISE_RUNNING=""
+    PARADISE_IMAGE=""
+
+    if podman_as paradise container exists "$PARADISE_CONTAINER" \
+        >/dev/null 2>&1; then
+
+        PARADISE_EXISTS=1
+
+        PARADISE_RUNNING=$(podman_as paradise inspect myweb1 \
+            --format '{{.State.Running}}' 2>/dev/null)
+
+        PARADISE_IMAGE=$(podman_as paradise inspect myweb1 \
+            --format '{{.Config.Image}}' 2>/dev/null)
+
+    fi
+
+    if [[ "$PARADISE_EXISTS" -eq 1 &&
+          "$PARADISE_RUNNING" == "true" &&
+          "$PARADISE_IMAGE" == *"new_webimage"* ]]; then
+
+        pass "Task 10a: Container myweb1 exists, uses new_webimage and is running"
+
+    else
+
+        fail "Task 10a: Container myweb1 is missing or incorrectly configured"
+
+    fi
+
+
+    # Task 10b - Host directories
+
+    if [[ -d /opt/web && -d /opt/programs ]]; then
+
+        pass "Task 10b: Host directories /opt/web and /opt/programs exist"
+
+    else
+
+        fail "Task 10b: Required host directories are missing"
+
+    fi
+
+
+    # Task 10c - Volume mounts
+
+    PARADISE_MOUNTS=$(podman_as paradise inspect myweb1 \
+        --format '{{range .Mounts}}{{.Source}}|{{.Destination}} {{end}}' \
+        2>/dev/null)
+
+    if echo "$PARADISE_MOUNTS" | grep -Fq '/opt/web|/tmp/mnt1' &&
+       echo "$PARADISE_MOUNTS" | grep -Fq '/opt/programs|/tmp/mnt2'; then
+
+        pass "Task 10c: Both host directories are correctly mounted inside myweb1"
+
+    else
+
+        fail "Task 10c: Container volume mounts are incorrect"
+
+    fi
+
+
+    # Task 10d - Host file existence
+
+    if [[ -f /opt/web/web_file1 ]]; then
+
+        pass "Task 10d: File web_file1 exists in /opt/web"
+
+    else
+
+        fail "Task 10d: File web_file1 is missing from /opt/web"
+
+    fi
+
+
+    # Task 10e - File accessibility inside container
+
+    if podman_as paradise exec myweb1 \
+        test -f /tmp/mnt1/web_file1 >/dev/null 2>&1; then
+
+        pass "Task 10e: File web_file1 is accessible inside myweb1"
+
+    else
+
+        fail "Task 10e: File web_file1 is not accessible inside myweb1"
+
+    fi
+
+# Task 10f - Systemd service container-myweb1
+    if root_cmd test -f /home/paradise/.config/systemd/user/container-myweb1.service; then
+    pass "Task 10f: Systemd service container-myweb1.service exists"
+else
+    fail "Task 10f: Systemd service container-myweb1.service is missing or has incorrect ownership"
+fi
+
+    # Task 10g - Systemd enabled and lingering
+
+    if user_systemctl paradise is-enabled "$PARADISE_SERVICE" \
+        >/dev/null 2>&1 && check_linger paradise; then
+
+        pass "Task 10g: Systemd service is enabled and lingering is configured for paradise"
+
+    else
+
+        fail "Task 10g: Automatic startup configuration is incorrect for paradise"
+
+    fi
+
+
 
 
     # ============================================================

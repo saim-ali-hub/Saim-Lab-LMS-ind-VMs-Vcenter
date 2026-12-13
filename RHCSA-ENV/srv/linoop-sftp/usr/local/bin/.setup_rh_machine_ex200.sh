@@ -42,13 +42,10 @@ prepare_users() {
 
     # Remove previous sudo configuration.
     rm -f /etc/sudoers.d/admins
-   
+    rm -f /etc/sudoers.d/developers
+
   # Users required for examination
     USERS=(
-        alies
-        max
-        bob
-        sarah
         natasha
         harry
         linda
@@ -61,6 +58,9 @@ prepare_users() {
         id "$user" &>/dev/null || useradd "$user"
         
     done
+    
+    echo "redhat" | passwd --stdin linda
+    echo "redhat" | passwd --stdin paradise
 
     # Groups required for examination
     for group in developers admins; do
@@ -307,6 +307,8 @@ cleanup_containers() {
     rm -rf /opt/process /opt/action 2>/dev/null
     " || true
     
+    loginctl disable-linger linda || true 
+
     if ! id paradise &>/dev/null; then
         echo "User paradise not exist... skipping container cleanup"
         return 0   
@@ -330,7 +332,7 @@ cleanup_containers() {
     
     rm -rf /opt/web /opt/program 2>/dev/null
     " || true
-
+    loginctl disable-linger paradise || true
 }
 
 

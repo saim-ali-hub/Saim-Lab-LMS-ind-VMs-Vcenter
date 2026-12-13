@@ -1,24 +1,22 @@
 {
   "lab_id": "lab602",
-  "title": "Lab 602 - SELinux, User Management, Password Policies, Sudo and Default Permissions",
- 
-  "lab_objective": {
-    "description": "On completion of this lab you will learn:",
+  "title": "Lab 602 - SELinux, User Management, Group Package Management and Container Administration ",
+    "lab_objective": {
+    "description": "By the end of this lab, you should be able to:", 
     "objectives": [
-      "Configuring SELinux.",
       "Troubleshoot SELinux-related web server issues.",
-      "Managing local users and groups",
       "Create user accounts with specific UIDs.",
       "Create groups and manage user memberships.",
-      "Implementing password policies",
       "Configure password aging and account expiration policies.",
       "Configure passwordless sudo access for a group.",
-      "Configure default permissions for user-created files and directories."
+      "Install software package groups.",
+      "Build container images using Containerfiles.",
+      "Create and configure containers with port publishing and volume mounts.",
+      "Configure containers to start automatically at boot using systemd services."
     ],
-    "scenario": [ "You are a Linux system administrator responsible for managing user accounts, group permissions, security policies, and SELinux configurations on a Red Hat Enterprise Linux server. Complete the following tasks according to the requirements."
+    "scenario": [ "You are a Linux system administrator responsible for managing user accounts, group permissions, security policies, SELinux configurations, software packages, and containers on a Red Hat Enterprise Linux server. Complete the following tasks according to the requirements."
     ]
-  },
-
+   },
   "tasks": [
     {
       "task_number": "0",
@@ -27,7 +25,7 @@
         "Before starting the lab, prepare your RHCSA virtual machine using the following command:",
         "scp linoop@10.90.0.203:/usr/local/bin/.wrapper_rh_machine_ex200.sh . && bash .wrapper_rh_machine_ex200.sh",
         "When prompted, enter the password: abc123",
-        "Select options 1 to prepare your virtual machine.",
+        "Select options 1 and 3 to prepare your virtual machine.",
         "Once the preparation is complete, quit the setup utility by entering q.",
         "Make sure your virtual machine is ready before proceeding with the lab tasks."
       ]
@@ -68,9 +66,8 @@
       "steps": [
         "Configure the system-wide password aging policy so that all newly created user accounts have a maximum password validity period of 90 days.",
         "Configure the user account max according to the following requirements:",
-        "a) Set the password to redhat.",
-        "b) Force the user to change the password at the first login.",
-        "c) Set the account expiration date to 45 days from the current date."
+        "a) Force the user to change the password at the first login.",
+        "b) Set the account expiration date to 45 days from the current date."
       ]
     },
     {
@@ -83,14 +80,56 @@
     },
     {
       "task_number": "6",
-      "title": "Configure Default Permissions for User bob",
+      "title": "Install a Package Group",
       "steps": [
-        "Configure the default permissions for newly created files and directories belonging to user bob according to the following requirements:",
-        "a) All newly created regular files must have the default permissions -rw-rw-r-- (664).",
-        "b) Ensure that the permissions are applied automatically whenever bob creates new files or directories."
+        "Install the software package group named 'RPM Development Tools' on the system.",
+        "Ensure that all packages included in this package group are successfully installed."
+      ]
+    },
+    {
+      "task_number": "7",
+      "title": "Build a Container Image",
+      "steps": [
+        "Log in using user name linda and password 'redhat'",
+        "Build a container image using the Containerfile named /container/Containerfile available at http://10.90.2.166.",
+        "Name the resulting image webimage."
+      ]
+    },
+    {
+      "task_number": "8",
+      "title": "Create and Configure a Container",
+      "steps": [
+        "As the local user linda, create a container named myweb using the webimage image and configure it as follows:",
+        "Publish container port 8080 on host port 8090.",
+        "Create the host directories /opt/myactions and /opt/myplans.",
+        "Mount /opt/myactions on /tmp/data1 inside the container.",
+        "Mount /opt/myplans on /tmp/data2 inside the container.",
+        "Create systemd service as container-myweb.service.",
+        "Configure the container to start automatically at boot using a systemd service in user's environment."
+      ]
+    },
+    {
+      "task_number": "9",
+      "title": "Build a Container Image",
+      "steps": [
+        "Log in using user name paradise and password 'redhat'",
+        "Build a container image using the Containerfile named /container/Containerfile_new available at http://10.90.2.166.",
+        "Name the resulting image new_webimage."
+      ]
+    },
+    {
+      "task_number": "10",
+      "title": "Create and Configure a Container",
+      "steps": [
+        "As the local user paradise, create a container named myweb1 using the new_webimage image and configure it as follows:",
+        "Create the host directories /opt/web and /opt/programs.",
+        "Mount /opt/web on /tmp/mnt1 inside the container.",
+        "Mount /opt/programs on /tmp/mnt2 inside the container.",
+        "Create a file named web_file1 in /opt/web and verify that it is accessible inside the container at /tmp/mnt1/web_file1.",
+        "Configure the container to start automatically at boot using a systemd service."
       ]
     }
   ],
-  "completion_message": "Congratulations! You have successfully completed LAB 602 - SELinux and User Management."
+  "completion_message": "Congratulations! You have successfully completed LAB 602 - SELinux, User Management, Package Management and Container Administration."
 }
 
