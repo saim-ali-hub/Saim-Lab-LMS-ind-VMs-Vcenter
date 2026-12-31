@@ -332,6 +332,8 @@ cleanup_containers() {
 
     rm -rf /opt/myactions /opt/myplans
     rm -rf /home/linda/.config/systemd
+    rm -rf /home/linda/Containerfile
+    rm -rf /hom/linda/Containerfile.1
 
     loginctl disable-linger linda || true
 
@@ -367,6 +369,8 @@ cleanup_containers() {
 
     rm -rf /opt/web /opt/programs
     rm -rf /home/paradise/.config/systemd
+    rm -rf /home/paradise/Containerfile_new
+    rm -rf /hom/paradise/Containerfile_new.1
 
     loginctl disable-linger paradise || true
 
