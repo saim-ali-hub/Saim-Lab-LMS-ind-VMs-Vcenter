@@ -608,3 +608,6 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 604   hajra.iftikhar            2026-11-30 14:59:37    8      7      88%       
 605   hajra.iftikhar            2026-12-01 05:49:43    8      7      88%       
 606   harinderpreet.kaur        2026-12-02 19:37:22    8      7      88%       
+607   noor.fatima               2026-12-20 21:17:39    8      0      0%        
+608   jawad.hassan              2026-12-31 05:36:54    8      7      88%       
+609   jawad.hassan              2026-12-31 05:38:48    8      7      88%       

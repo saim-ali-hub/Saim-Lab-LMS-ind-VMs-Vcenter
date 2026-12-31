@@ -221,3 +221,7 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 217   kinza.afzal               2026-12-01 19:46:39    22     20     91%       
 218   kinza.afzal               2026-12-01 19:55:49    22     22     100%      
 219   muhammad.bilal            2026-12-09 06:40:16    22     22     100%      
+220   yuliana.cuzzi             2026-12-24 23:15:30    22     0      0%        
+221   yuliana.cuzzi             2026-12-24 23:16:44    22     0      0%        
+222   yuliana.cuzzi             2026-12-25 19:29:32    22     0      0%        
+223   yuliana.cuzzi             2026-12-25 20:10:09    22     22     100%      

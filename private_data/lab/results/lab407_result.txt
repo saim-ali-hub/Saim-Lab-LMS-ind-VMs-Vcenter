@@ -157,3 +157,4 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 153   waseem.abbas              2026-11-29 22:30:45    11     11     100%      
 154   mehedi.hasan              2026-12-08 02:02:38    11     6      55%       
 155   mehedi.hasan              2026-12-08 02:07:00    11     11     100%      
+156   yuliana.cuzzi             2026-12-24 22:59:42    11     11     100%      

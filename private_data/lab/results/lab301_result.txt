@@ -272,3 +272,14 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 268   yuliana.cuzzi             2026-12-09 02:12:10    16     5      31%       
 269   yuliana.cuzzi             2026-12-09 02:27:06    16     5      31%       
 270   yuliana.cuzzi             2026-12-09 02:33:10    16     5      31%       
+271   yuliana.cuzzi             2026-12-09 21:20:21    16     5      31%       
+272   yuliana.cuzzi             2026-12-10 18:07:11    16     5      31%       
+273   yuliana.cuzzi             2026-12-10 19:02:47    16     5      31%       
+274   yuliana.cuzzi             2026-12-10 20:04:38    16     5      31%       
+275   yuliana.cuzzi             2026-12-10 20:16:19    16     8      50%       
+276   yuliana.cuzzi             2026-12-10 20:17:15    16     8      50%       
+277   yuliana.cuzzi             2026-12-10 20:57:50    16     8      50%       
+278   yuliana.cuzzi             2026-12-10 21:04:53    16     11     69%       
+279   yuliana.cuzzi             2026-12-10 21:09:44    16     14     88%       
+280   yuliana.cuzzi             2026-12-10 21:14:20    16     16     100%      
+281   muhammad.danial           2026-12-13 17:23:31    16     15     94%       

@@ -208,3 +208,4 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 204   waqar.zahoor              2026-11-23 19:40:54    15     15     100%      
 205   waqar.zahoor              2026-11-23 19:41:07    15     15     100%      
 206   waqar.zahoor              2026-11-26 03:51:36    15     15     100%      
+207   yuliana.cuzzi             2026-12-24 22:38:07    15     15     100%      

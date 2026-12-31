@@ -1058,3 +1058,4 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 1054  muhammad.bilal            2026-12-03 00:37:34    29     28     97%       
 1055  rikza.ali                 2026-12-03 15:03:08    29     0      0%        
 1056  rikza.ali                 2026-12-03 15:03:32    29     0      0%        
+1057  noor.fatima               2026-12-20 21:17:44    29     0      0%        

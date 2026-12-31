@@ -202,3 +202,5 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 198   hajra.iftikhar            2026-11-22 21:54:41    16     1      6%        
 199   hajra.iftikhar            2026-11-22 22:59:01    16     16     100%      
 200   waqar.zahoor              2026-11-26 06:26:40    16     16     100%      
+201   yuliana.cuzzi             2026-12-24 22:44:11    16     13     81%       
+202   yuliana.cuzzi             2026-12-24 22:45:59    16     16     100%      

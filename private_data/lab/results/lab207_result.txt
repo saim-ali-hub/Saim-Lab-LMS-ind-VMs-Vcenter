@@ -568,3 +568,5 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 564   muhammad.danial           2026-12-03 03:58:49    10     2      20%       
 565   raza.ali                  2026-12-03 21:43:46    10     10     100%      
 566   jawad.hassan              2026-12-08 07:18:01    10     10     100%      
+567   noor.fatima               2026-12-20 21:17:05    10     4      40%       
+568   jawad.hassan              2026-12-27 04:03:07    10     10     100%      

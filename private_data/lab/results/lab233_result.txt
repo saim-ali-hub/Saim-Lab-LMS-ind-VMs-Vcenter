@@ -246,3 +246,14 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 242   hajra.iftikhar            2026-12-03 07:32:15    17     3      18%       
 243   hajra.iftikhar            2026-12-03 08:02:02    17     12     71%       
 244   khawar.abbas              2026-12-03 21:44:09    17     17     100%      
+245   muhammad.bilal            2026-12-13 07:33:34    17     17     100%      
+246   ayesha.abdullah           2026-12-18 01:59:24    17     0      0%        
+247   ayesha.abdullah           2026-12-18 01:59:52    17     0      0%        
+248   ayesha.abdullah           2026-12-19 00:56:50    17     6      35%       
+249   ayesha.abdullah           2026-12-19 00:59:09    17     9      53%       
+250   noor.fatima               2026-12-20 21:19:52    17     0      0%        
+251   saffi.ullah               2026-12-26 06:50:27    17     0      0%        
+252   saffi.ullah               2026-12-26 10:54:18    17     17     100%      
+253   ayesha.abdullah           2026-12-27 23:22:20    17     11     65%       
+254   ayesha.abdullah           2026-12-27 23:25:10    17     14     82%       
+255   ayesha.abdullah           2026-12-27 23:26:48    17     14     82%       

@@ -174,3 +174,7 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 170   khawar.abbas              2026-11-14 16:15:39    17     7      41%       
 171   khawar.abbas              2026-11-14 16:50:34    17     7      41%       
 172   sana.abbasi               2026-11-18 00:08:51    17     13     76%       
+173   yuliana.cuzzi             2026-12-09 23:58:37    17     1      6%        
+174   yuliana.cuzzi             2026-12-11 00:04:53    17     5      29%       
+175   yuliana.cuzzi             2026-12-11 00:23:05    17     3      18%       
+176   yuliana.cuzzi             2026-12-11 00:39:47    17     17     100%      

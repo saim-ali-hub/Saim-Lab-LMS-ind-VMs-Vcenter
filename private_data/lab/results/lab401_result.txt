@@ -289,3 +289,4 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 285   noor.fatima               2026-11-13 21:13:24    14     14     100%      
 286   anum.nasim                2026-11-16 23:43:27    14     14     100%      
 287   waqar.zahoor              2026-11-18 21:54:18    14     14     100%      
+288   yuliana.cuzzi             2026-12-24 22:32:18    14     14     100%      

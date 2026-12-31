@@ -539,3 +539,8 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 535   khawar.abbas              2026-12-03 20:42:28    11     10     91%       
 536   khawar.abbas              2026-12-03 20:43:12    0      0      0%        
 537   fakhr.rabbani             2026-12-03 23:49:26    11     3      27%       
+538   muhammad.bilal            2026-12-13 06:45:49    11     11     100%      
+539   saffi.ullah               2026-12-17 07:41:21    11     11     100%      
+540   sardar.akmal              2026-12-17 16:35:56    11     4      36%       
+541   noor.fatima               2026-12-20 21:19:10    11     3      27%       
+542   saffi.ullah               2026-12-26 06:51:54    11     5      45%       

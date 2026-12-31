@@ -305,3 +305,4 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 301   hajra.iftikhar            2026-11-22 02:39:00    16     16     100%      
 302   waqar.zahoor              2026-11-25 05:38:42    16     16     100%      
 303   waqar.zahoor              2026-11-26 04:02:35    16     16     100%      
+304   yuliana.cuzzi             2026-12-24 22:41:50    16     16     100%      

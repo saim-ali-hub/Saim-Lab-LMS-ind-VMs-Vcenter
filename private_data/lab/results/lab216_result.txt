@@ -583,3 +583,4 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 579   harinderpreet.kaur        2026-12-02 20:38:22    13     13     100%      
 580   khawar.abbas              2026-12-03 01:07:35    12     8      67%       
 581   muhammad.shoaib           2026-12-03 03:51:33    13     10     77%       
+582   noor.fatima               2026-12-20 21:17:55    12     6      50%       

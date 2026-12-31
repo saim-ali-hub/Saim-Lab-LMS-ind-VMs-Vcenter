@@ -1077,3 +1077,13 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 1073  muhammad.shoaib           2026-12-03 02:44:33    17     7      41%       
 1074  muhammad.danial           2026-12-03 04:23:18    17     0      0%        
 1075  jawad.hassan              2026-12-09 07:26:50    17     11     65%       
+1076  jawad.hassan              2026-12-11 00:15:37    17     8      47%       
+1077  waleed.javed              2026-12-12 00:38:46    17     5      29%       
+1078  waleed.javed              2026-12-12 00:40:02    17     5      29%       
+1079  waleed.javed              2026-12-12 00:41:01    17     5      29%       
+1080  jawad.hassan              2026-12-12 02:01:56    17     13     76%       
+1081  jawad.hassan              2026-12-12 02:26:39    17     14     82%       
+1082  jawad.hassan              2026-12-12 02:35:23    17     14     82%       
+1083  jawad.hassan              2026-12-12 02:41:15    17     14     82%       
+1084  noor.fatima               2026-12-20 21:17:11    17     6      35%       
+1085  jawad.hassan              2026-12-27 04:54:54    17     16     94%       

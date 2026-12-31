@@ -114,7 +114,9 @@ ssh \
         lab504) validate_lab504_docker_networking ;;
         lab601) validate_lab601_RHCSA ;;
         lab602) validate_lab602_RHCSA ;;
-
+        lab603) validate_lab603_RHCSA ;;
+        lab604) validate_lab604_RHCSA ;;
+    
         *) echo 'Invalid lab'; exit 1 ;;
      esac"
 

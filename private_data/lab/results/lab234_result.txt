@@ -143,3 +143,6 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 139   muhammad.shoaib           2026-12-03 20:13:30    12     6      50%       
 140   muhammad.shoaib           2026-12-03 20:26:07    12     11     92%       
 141   muhammad.bilal            2026-12-04 00:35:05    12     12     100%      
+142   noor.fatima               2026-12-20 21:19:58    12     8      67%       
+143   sardar.akmal              2026-12-23 02:53:03    12     5      42%       
+144   sardar.akmal              2026-12-23 03:28:10    12     12     100%      

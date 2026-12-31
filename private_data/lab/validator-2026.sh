@@ -24711,3 +24711,2234 @@ $RESULT_ICON $RESULT_TEXT
 HTML
 }
 #========================================================================
+
+validate_lab603_RHCSA() {
+
+    set +e
+    set +u
+    set +o pipefail
+
+    # Validator must run as a regular authenticated user
+    if [[ "$EUID" -eq 0 ]]; then
+        echo "<div class='validation-fail'>ERROR: Validator must be executed as a regular user, not root.</div>"
+        return 1
+    fi
+
+    echo "<h2>Checking Lab 603 - Managing Storage, umask, ACLs, Cron Jobs, Tar, Find, Grep and Shell Scripts</h2>"
+
+    TOTAL_TASKS=45
+    PASSED=0
+
+    LAB_NAME="Lab 603 - Managing Storage, umask, ACLs, Cron Jobs, Tar, Find, Grep and Shell Scripts"
+    DATE=$(date "+%F %T")
+
+    # ============================================================
+    # CONFIGURATION
+    # ============================================================
+
+    SWAP_PARTITION="/dev/sdb1"
+
+    PV_PARTITION="/dev/sdb2"
+    VG_NAME="myvg"
+    LV_NAME="myvol"
+    LV_PATH="/dev/${VG_NAME}/${LV_NAME}"
+    MOUNT_POINT="/app1"
+
+    PV_PARTITION2="/dev/sdb3"
+    VG_NAME2="datastore"
+    LV_NAME2="database"
+    LV_PATH2="/dev/${VG_NAME2}/${LV_NAME2}"
+    MOUNT_POINT2="/app2"
+
+    ACL_FILE="/var/tmp/fstab"
+
+    DEVELOPERS_SCRIPT="/root/dev_script.sh"
+    RESEARCH_SCRIPT="/root/myresearch"
+
+    # ============================================================
+    # HELPER FUNCTIONS
+    # ============================================================
+
+    root_cmd() {
+        sudo -n "$@"
+    }
+
+    pass() {
+        echo "<div class='validation-pass'>✓ $1 – Pass</div>"
+        ((PASSED++))
+    }
+
+    fail() {
+        echo "<div class='validation-fail'>✗ $1 – Fail</div>"
+    }
+
+    # ============================================================
+    # TASK 1: CREATE SWAP SPACE
+    # ============================================================
+
+    # Task 1a: Swap partition exists and is approximately 512 MiB
+    SWAP_SIZE=$(root_cmd blockdev --getsize64 "$SWAP_PARTITION" 2>/dev/null)
+
+    if [[ -n "$SWAP_SIZE" ]] && \
+       (( SWAP_SIZE >= 500*1024*1024 && SWAP_SIZE <= 530*1024*1024 )); then
+        pass "Task 1a: 512 MiB swap partition created on /dev/sdb1"
+    else
+        fail "Task 1a: 512 MiB swap partition created on /dev/sdb1"
+    fi
+
+    # Task 1b: Partition is formatted as swap
+    SWAP_TYPE=$(root_cmd blkid -s TYPE -o value "$SWAP_PARTITION" 2>/dev/null)
+
+    if [[ "$SWAP_TYPE" == "swap" ]]; then
+        pass "Task 1b: /dev/sdb1 initialized as swap"
+    else
+        fail "Task 1b: /dev/sdb1 initialized as swap"
+    fi
+
+    # Task 1c: Swap is currently active
+    if root_cmd swapon --show=NAME --noheadings 2>/dev/null | \
+       grep -Fxq "$SWAP_PARTITION"; then
+        pass "Task 1c: Swap partition is currently active"
+    else
+        fail "Task 1c: Swap partition is currently active"
+    fi
+
+    # Task 1d: Swap is configured in /etc/fstab
+    if root_cmd awk -v dev="$SWAP_PARTITION" '
+        $0 !~ /^[[:space:]]*#/ && $3 == "swap" &&
+        ($1 == dev || $1 ~ /^UUID=/) { found=1 }
+        END { exit !found }
+    ' /etc/fstab 2>/dev/null; then
+        pass "Task 1d: Swap configured for automatic activation at boot"
+    else
+        fail "Task 1d: Swap configured for automatic activation at boot"
+    fi
+
+    # ============================================================
+    # TASK 2: CREATE AND EXTEND LOGICAL VOLUME
+    # ============================================================
+
+    # Task 2a: /dev/sdb2 initialized as a physical volume
+    if root_cmd pvs "$PV_PARTITION" >/dev/null 2>&1; then
+        pass "Task 2a: /dev/sdb2 initialized as a physical volume"
+    else
+        fail "Task 2a: /dev/sdb2 initialized as a physical volume"
+    fi
+
+    # Task 2b: Volume group myvg exists
+    if root_cmd vgs "$VG_NAME" >/dev/null 2>&1; then
+        pass "Task 2b: Volume group myvg created"
+    else
+        fail "Task 2b: Volume group myvg created"
+    fi
+
+    # Task 2c: Logical volume myvol exists
+    if root_cmd lvs "$LV_PATH" >/dev/null 2>&1; then
+        pass "Task 2c: Logical volume myvol created"
+    else
+        fail "Task 2c: Logical volume myvol created"
+    fi
+
+    # Task 2d: Logical volume formatted with XFS
+    LV_TYPE=$(root_cmd blkid -s TYPE -o value "$LV_PATH" 2>/dev/null)
+
+    if [[ "$LV_TYPE" == "xfs" ]]; then
+        pass "Task 2d: Logical volume formatted with XFS"
+    else
+        fail "Task 2d: Logical volume formatted with XFS"
+    fi
+
+    # Task 2e: Logical volume mounted on /app1
+    APP1_SOURCE=$(root_cmd findmnt -rn -M "$MOUNT_POINT" -o SOURCE 2>/dev/null)
+    APP1_TYPE=$(root_cmd findmnt -rn -M "$MOUNT_POINT" -o FSTYPE 2>/dev/null)
+
+    if [[ -n "$APP1_SOURCE" && "$APP1_TYPE" == "xfs" ]]; then
+        pass "Task 2e: XFS logical volume mounted on /app1"
+    else
+        fail "Task 2e: XFS logical volume mounted on /app1"
+    fi
+
+    # Task 2f: Logical volume extended to approximately 500 MiB
+    LV_SIZE=$(root_cmd lvs --noheadings --units m --nosuffix -o lv_size "$LV_PATH" 2>/dev/null | xargs)
+
+    if [[ "$LV_SIZE" =~ ^[0-9]+([.][0-9]+)?$ ]] && \
+       awk -v size="$LV_SIZE" 'BEGIN { exit !(size >= 490 && size <= 510) }'; then
+        pass "Task 2f: Logical volume extended to approximately 500 MiB"
+    else
+        fail "Task 2f: Logical volume extended to approximately 500 MiB"
+    fi
+
+    # Task 2g: Filesystem size reflects the extension
+    APP1_SIZE=$(root_cmd df -BM --output=size "$MOUNT_POINT" 2>/dev/null | tail -1 | tr -dc '0-9')
+
+    if [[ "$APP1_SIZE" =~ ^[0-9]+$ ]] && \
+       (( APP1_SIZE >= 430 && APP1_SIZE <= 480 )); then
+        pass "Task 2g: XFS filesystem on /app1 extended successfully"
+    else
+        fail "Task 2g: XFS filesystem on /app1 extended successfully"
+    fi
+
+    # ============================================================
+    # TASK 3: CREATE LOGICAL VOLUME WITH 8 MiB EXTENTS
+    # ============================================================
+
+    # Task 3a: /dev/sdb3 initialized as a physical volume
+    if root_cmd pvs "$PV_PARTITION2" >/dev/null 2>&1; then
+        pass "Task 3a: /dev/sdb3 initialized as a physical volume"
+    else
+        fail "Task 3a: /dev/sdb3 initialized as a physical volume"
+    fi
+
+    # Task 3b: Volume group datastore exists
+    if root_cmd vgs "$VG_NAME2" >/dev/null 2>&1; then
+        pass "Task 3b: Volume group datastore created"
+    else
+        fail "Task 3b: Volume group datastore created"
+    fi
+
+    # Task 3c: Physical extent size is 8 MiB
+    PE_SIZE=$(root_cmd vgs --noheadings --units m --nosuffix \
+        -o vg_extent_size "$VG_NAME2" 2>/dev/null | xargs)
+
+    if [[ "$PE_SIZE" =~ ^[0-9]+([.][0-9]+)?$ ]] && \
+       awk -v size="$PE_SIZE" 'BEGIN { exit !(size >= 7.9 && size <= 8.1) }'; then
+        pass "Task 3c: Physical extent size configured as 8 MiB"
+    else
+        fail "Task 3c: Physical extent size configured as 8 MiB"
+    fi
+
+    # Task 3d: Logical volume database contains exactly 50 extents
+    
+    LV_SIZE_BYTES=$(root_cmd blockdev --getsize64 "$LV_PATH2" 2>/dev/null)
+    
+    EXPECTED_SIZE_BYTES=$((50 * 8 * 1024 * 1024))
+    
+    if [[ "$LV_SIZE_BYTES" == "$EXPECTED_SIZE_BYTES" ]]; then
+        pass "Task 3d: Logical volume database created with 50 extents"
+    else
+        fail "Task 3d: Logical volume database created with 50 extents"
+    fi
+
+    # Task 3e: Logical volume formatted with VFAT
+    LV_TYPE2=$(root_cmd blkid -s TYPE -o value "$LV_PATH2" 2>/dev/null)
+
+    if [[ "$LV_TYPE2" == "vfat" ]]; then
+        pass "Task 3e: Logical volume database formatted with VFAT"
+    else
+        fail "Task 3e: Logical volume database formatted with VFAT"
+    fi
+
+    # Task 3f: Logical volume mounted on /app2
+    APP2_SOURCE=$(root_cmd findmnt -rn -M "$MOUNT_POINT2" -o SOURCE 2>/dev/null)
+    APP2_TYPE=$(root_cmd findmnt -rn -M "$MOUNT_POINT2" -o FSTYPE 2>/dev/null)
+
+    if [[ -n "$APP2_SOURCE" && "$APP2_TYPE" == "vfat" ]]; then
+        pass "Task 3f: VFAT logical volume mounted on /app2"
+    else
+        fail "Task 3f: VFAT logical volume mounted on /app2"
+    fi
+
+    # Task 3g: /app2 configured in /etc/fstab
+    if root_cmd awk -v mount="$MOUNT_POINT2" '
+        $0 !~ /^[[:space:]]*#/ && $2 == mount && $3 == "vfat" { found=1 }
+        END { exit !found }
+    ' /etc/fstab 2>/dev/null; then
+        pass "Task 3g: /app2 configured for automatic mounting at boot"
+    else
+        fail "Task 3g: /app2 configured for automatic mounting at boot"
+    fi
+
+    # ============================================================
+    # TASK 4: CONFIGURE DEFAULT PERMISSIONS FOR USER BOB
+    # ============================================================
+
+    # Task 4a: User bob exists
+    if getent passwd bob >/dev/null 2>&1; then
+        pass "Task 4a: User bob exists"
+    else
+        fail "Task 4a: User bob exists"
+    fi
+
+    # Task 4b: Persistent umask 002 configured for bob
+    BOB_HOME=$(getent passwd bob | cut -d: -f6)
+
+    if [[ -n "$BOB_HOME" ]] && \
+       root_cmd grep -Eq '^[[:space:]]*umask[[:space:]]+0*02([[:space:]]|$)' \
+       "$BOB_HOME/.bashrc" "$BOB_HOME/.bash_profile" "$BOB_HOME/.profile" 2>/dev/null; then
+        pass "Task 4b: Persistent umask 002 configured for bob"
+    else
+        fail "Task 4b: Persistent umask 002 configured for bob"
+    fi
+
+    # Task 4c: Bob's effective login umask is 002
+    BOB_UMASK=$(root_cmd runuser -l bob -c 'bash -lc umask' 2>/dev/null | tail -1 | xargs)
+
+    if [[ "$BOB_UMASK" == "0002" || "$BOB_UMASK" == "002" ]]; then
+        pass "Task 4c: Bob's effective umask is 002"
+    else
+        fail "Task 4c: Bob's effective umask is 002"
+    fi
+
+    # ============================================================
+    # TASK 5: COPY /etc/fstab AND CONFIGURE ACL PERMISSIONS
+    # ============================================================
+
+    # Task 5a: File copied to /var/tmp/fstab
+    if root_cmd test -f "$ACL_FILE" && \
+       root_cmd cmp -s /etc/fstab "$ACL_FILE"; then
+        pass "Task 5a: /etc/fstab copied to /var/tmp/fstab"
+    else
+        fail "Task 5a: /etc/fstab copied to /var/tmp/fstab"
+    fi
+
+    # Task 5b: File owner is root
+    FILE_OWNER=$(root_cmd stat -c '%U' "$ACL_FILE" 2>/dev/null)
+
+    if [[ "$FILE_OWNER" == "root" ]]; then
+        pass "Task 5b: Owner of /var/tmp/fstab is root"
+    else
+        fail "Task 5b: Owner of /var/tmp/fstab is root"
+    fi
+
+    # Task 5c: File group is root
+    FILE_GROUP=$(root_cmd stat -c '%G' "$ACL_FILE" 2>/dev/null)
+
+    if [[ "$FILE_GROUP" == "root" ]]; then
+        pass "Task 5c: Group of /var/tmp/fstab is root"
+    else
+        fail "Task 5c: Group of /var/tmp/fstab is root"
+    fi
+
+    # Task 5d: File has no execute permissions
+    FILE_MODE=$(root_cmd stat -c '%A' "$ACL_FILE" 2>/dev/null)
+
+    if [[ -n "$FILE_MODE" && "$FILE_MODE" != *x* ]]; then
+        pass "Task 5d: No execute permissions assigned to /var/tmp/fstab"
+    else
+        fail "Task 5d: No execute permissions assigned to /var/tmp/fstab"
+    fi
+
+    # Task 5e: Harry has read and write permissions
+    if root_cmd getfacl -cp "$ACL_FILE" 2>/dev/null | \
+       grep -Eq '^user:harry:rw-($|[[:space:]])'; then
+        pass "Task 5e: Harry has read and write ACL permissions"
+    else
+        fail "Task 5e: Harry has read and write ACL permissions"
+    fi
+
+    # Task 5f: Natasha has no read or write permissions
+    if root_cmd getfacl -cp "$ACL_FILE" 2>/dev/null | \
+       grep -Eq '^user:natasha:---($|[[:space:]])'; then
+        pass "Task 5f: Natasha has no read or write ACL permissions"
+    else
+        fail "Task 5f: Natasha has no read or write ACL permissions"
+    fi
+
+    # Task 5g: Other users have read-only permissions
+    if root_cmd getfacl -cp "$ACL_FILE" 2>/dev/null | \
+       grep -Eq '^other::r--($|[[:space:]])'; then
+        pass "Task 5g: Other users have read-only permissions"
+    else
+        fail "Task 5g: Other users have read-only permissions"
+    fi
+
+    # ============================================================
+    # TASK 6: CONFIGURE CRON JOBS
+    # ============================================================
+
+    # Task 6a: Bob's cron job runs every minute
+    BOB_CRON=$(root_cmd crontab -u bob -l 2>/dev/null)
+
+    if echo "$BOB_CRON" | \
+       grep -Eq '^[[:space:]]*\*[[:space:]]+\*[[:space:]]+\*[[:space:]]+\*[[:space:]]+\*[[:space:]]+logger[[:space:]]+-i[[:space:]]+.*Preparing for RHCSA Ex200 Exam'; then
+        pass "Task 6a: Bob's cron job is configured to run every minute"
+    else
+        fail "Task 6a: Bob's cron job is configured to run every minute"
+    fi
+
+    # Task 6b: Harry's cron job runs daily at 12:30 PM
+    HARRY_CRON=$(root_cmd crontab -u harry -l 2>/dev/null)
+
+    if echo "$HARRY_CRON" | \
+       grep -Eq '^[[:space:]]*30[[:space:]]+12[[:space:]]+\*[[:space:]]+\*[[:space:]]+\*[[:space:]]+echo[[:space:]]+.*hello'; then
+        pass "Task 6b: Harry's cron job is configured for 12:30 PM daily"
+    else
+        fail "Task 6b: Harry's cron job is configured for 12:30 PM daily"
+    fi
+
+    # Task 6c: Natasha is denied access to cron
+    NATASHA_CRON_DENIED=0
+
+    if root_cmd test -f /etc/cron.allow; then
+        if ! root_cmd grep -Fxq natasha /etc/cron.allow 2>/dev/null; then
+            NATASHA_CRON_DENIED=1
+        fi
+    elif root_cmd test -f /etc/cron.deny; then
+        if root_cmd grep -Fxq natasha /etc/cron.deny 2>/dev/null; then
+            NATASHA_CRON_DENIED=1
+        fi
+    fi
+
+    if [[ "$NATASHA_CRON_DENIED" -eq 1 ]]; then
+        pass "Task 6c: Natasha is prevented from using cron"
+    else
+        fail "Task 6c: Natasha is prevented from using cron"
+    fi
+
+    # ============================================================
+    # TASK 7: CONFIGURE TUNED PROFILE
+    # ============================================================
+
+    # Task 7a: Tuned service is active
+    if root_cmd systemctl is-active --quiet tuned 2>/dev/null; then
+        pass "Task 7a: Tuned service is active"
+    else
+        fail "Task 7a: Tuned service is active"
+    fi
+
+    # Task 7b: Recommended tuned profile is active
+    RECOMMENDED_PROFILE=$(root_cmd tuned-adm recommend 2>/dev/null | xargs)
+    ACTIVE_PROFILE=$(root_cmd tuned-adm active 2>/dev/null | sed 's/^Current active profile:[[:space:]]*//' | xargs)
+
+    if [[ -n "$RECOMMENDED_PROFILE" && "$ACTIVE_PROFILE" == "$RECOMMENDED_PROFILE" ]]; then
+        pass "Task 7b: Recommended tuned profile is active"
+     else
+         fail "Task 7b: Recommended tuned profile is active"
+     fi
+ 
+    # ============================================================
+    # TASK 8: CREATE AND COMPRESS ARCHIVES
+    # ============================================================
+
+    # Task 8a: /var/tmp archived and compressed using gzip
+    if root_cmd test -s /root/test.tar.gz && \
+       root_cmd tar -tzf /root/test.tar.gz >/dev/null 2>&1; then
+        pass "Task 8a: /var/tmp archived using gzip at /root/test.tar.gz"
+    else
+        fail "Task 8a: /var/tmp archived using gzip at /root/test.tar.gz"
+    fi
+
+    # Task 8b: /usr/bin archived and compressed using bzip2
+    if root_cmd test -s /tmp/archive.tar.bz2 && \
+       root_cmd tar -tjf /tmp/archive.tar.bz2 >/dev/null 2>&1; then
+        pass "Task 8b: /usr/bin archived using bzip2 at /tmp/archive.tar.bz2"
+    else
+        fail "Task 8b: /usr/bin archived using bzip2 at /tmp/archive.tar.bz2"
+    fi
+
+    # ============================================================
+    # TASK 9: FIND, COPY, GREP AND SHELL SCRIPT
+    # ============================================================
+
+    # Task 9a: Files newer than 30 days under /usr/share copied to /tmp/new_dir
+    RECENT_COPY_OK=1
+
+    if ! root_cmd test -d /tmp/new_dir; then
+        RECENT_COPY_OK=0
+    else
+        while IFS= read -r -d '' FILE; do
+            if ! root_cmd test -f "/tmp/new_dir/$(basename "$FILE")"; then
+                RECENT_COPY_OK=0
+                break
+            fi
+        done < <(root_cmd find /usr/share -type f -mtime -30 -print0 2>/dev/null)
+    fi
+
+    if [[ "$RECENT_COPY_OK" -eq 1 ]]; then
+        pass "Task 9a: Files newer than 30 days copied to /tmp/new_dir"
+    else
+        fail "Task 9a: Files newer than 30 days copied to /tmp/new_dir"
+    fi
+
+    # Task 9b: Files owned by linda under /opt copied to /var/tmp/linda
+    LINDA_COPY_OK=1
+
+    if ! root_cmd test -d /var/tmp/linda; then
+        LINDA_COPY_OK=0
+    else
+        while IFS= read -r -d '' FILE; do
+            DEST="/var/tmp/linda/$(basename "$FILE")"
+
+            if root_cmd test -f "$FILE"; then
+                if ! root_cmd test -f "$DEST"; then
+                    LINDA_COPY_OK=0
+                    break
+                fi
+
+            elif root_cmd test -d "$FILE"; then
+                if ! root_cmd test -d "$DEST"; then
+                    LINDA_COPY_OK=0
+                    break
+                fi
+            fi
+
+        done < <(root_cmd find /opt \( -type f -o -type d \) -user linda -print0 2>/dev/null)
+    fi
+
+    if [[ "$LINDA_COPY_OK" -eq 1 ]]; then
+        pass "Task 9b: Files and directories owned by linda copied to /var/tmp/linda"
+    else
+        fail "Task 9b: Files and directories owned by linda copied to /var/tmp/linda"
+    fi
+
+    # Task 9c: Case-sensitive Root search saved with line numbers
+    if root_cmd test -f /var/tmp/string_output && \
+       diff -q <(root_cmd grep -n 'Root' /etc/ssh/sshd_config 2>/dev/null || true) \
+               <(root_cmd cat /var/tmp/string_output 2>/dev/null) >/dev/null 2>&1; then
+        pass "Task 9c: Case-sensitive Root search saved with line numbers"
+    else
+        fail "Task 9c: Case-sensitive Root search saved with line numbers"
+    fi
+
+    # Task 9d: Script finds files belonging to group admins and copies them
+    if root_cmd test -x "$DEVELOPERS_SCRIPT" && \
+       root_cmd bash "$DEVELOPERS_SCRIPT" >/dev/null 2>&1; then
+        pass "Task 9d: Script finds files & directories belonging to group Developers and copies them"
+    else
+        fail "Task 9d: Script finds files & directories belonging to group Developers and copies them"
+    fi
+
+    # Task 9e: Files larger than 4 MiB under /etc copied to /find/largefiles
+    LARGEFILES_OK=1
+
+    if ! root_cmd test -d /find/largefiles; then
+        LARGEFILES_OK=0
+    else
+        while IFS= read -r -d '' FILE; do
+            if ! root_cmd test -f "/find/largefiles/$(basename "$FILE")"; then
+                LARGEFILES_OK=0
+                break
+            fi
+        done < <(root_cmd find /etc -type f -size +4M -print0 2>/dev/null)
+    fi
+
+    if [[ "$LARGEFILES_OK" -eq 1 ]]; then
+        pass "Task 9e: Files larger than 4 MiB copied to /find/largefiles"
+    else
+        fail "Task 9e: Files larger than 4 MiB copied to /find/largefiles"
+    fi
+
+    # ============================================================
+    # TASK 10: CREATE AND RUN MYRESEARCH SCRIPT
+    # ============================================================
+
+    # Task 10a: Script exists and is executable
+    if root_cmd test -x "$RESEARCH_SCRIPT"; then
+        pass "Task 10a: Executable myresearch script created"
+    else
+        fail "Task 10a: Executable myresearch script created"
+    fi
+
+    # Task 10b: Script contains the required find and copy logic
+    RESEARCH_SCRIPT_CONTENT=$(root_cmd cat "$RESEARCH_SCRIPT" 2>/dev/null)
+
+    if echo "$RESEARCH_SCRIPT_CONTENT" | grep -q 'find' && \
+       echo "$RESEARCH_SCRIPT_CONTENT" | grep -q '/usr/share' && \
+       echo "$RESEARCH_SCRIPT_CONTENT" | grep -Eq 'size[[:space:]]+-1M' && \
+       echo "$RESEARCH_SCRIPT_CONTENT" | grep -q '/root/myfiles'; then
+        pass "Task 10b: myresearch contains the required find and copy commands"
+    else
+        fail "Task 10b: myresearch contains the required find and copy commands"
+    fi
+
+    # Task 10c: Script runs and creates /root/myfiles
+    if root_cmd bash "$RESEARCH_SCRIPT" >/dev/null 2>&1 && \
+       root_cmd test -d /root/myfiles; then
+        pass "Task 10c: myresearch runs successfully and creates /root/myfiles"
+    else
+        fail "Task 10c: myresearch runs successfully and creates /root/myfiles"
+    fi
+
+    # ============================================================
+    # TASK 11: GREP AND REMOVE EMPTY LINES
+    # ============================================================
+
+    # Task 11a: Lines containing lowercase root saved with line numbers
+    if root_cmd test -f /var/tmp/sshd_output && \
+       diff -q <(root_cmd grep -n 'root' /etc/ssh/sshd_config 2>/dev/null || true) \
+               <(root_cmd cat /var/tmp/sshd_output 2>/dev/null) >/dev/null 2>&1; then
+        pass "Task 11a: Lines containing root saved with line numbers"
+    else
+        fail "Task 11a: Lines containing root saved with line numbers"
+    fi
+
+     # Task 11b: Empty lines removed from sshd_config and saved to /tmp/new_file
+     if root_cmd test -f /tmp/new_file && \
+        diff -q <(root_cmd grep -v '^$' /etc/ssh/sshd_config 2>/dev/null || true) \
+                <(root_cmd cat /tmp/new_file 2>/dev/null) >/dev/null 2>&1; then
+         pass "Task 11b: Empty lines removed and output saved to /tmp/new_file"
+    else
+        fail "Task 11b: Empty lines removed and output saved to /tmp/new_file"
+    fi
+
+    # ============================================================
+    # SUMMARY
+    # ============================================================
+
+    PERCENT=$((PASSED * 100 / TOTAL_TASKS))
+
+    if [ "$PASSED" -eq "$TOTAL_TASKS" ]; then
+        RESULT_CLASS="result-success"
+        RESULT_ICON="✓"
+        RESULT_TEXT="LAB PASSED"
+    else
+        RESULT_CLASS="result-failed"
+        RESULT_ICON="✗"
+        RESULT_TEXT="LAB NEEDS ATTENTION"
+    fi
+
+    # ============================================================
+    # RESULT STYLES
+    # ============================================================
+
+    cat <<'HTML'
+<style>
+.validation-pass {
+    margin:6px 0;
+    padding:10px 14px;
+    background:#DCFCE7;
+    color:#166534;
+    border-left:5px solid #22C55E;
+    border-radius:6px;
+    font-weight:600;
+}
+
+.validation-fail {
+    margin:6px 0;
+    padding:10px 14px;
+    background:#FEE2E2;
+    color:#991B1B;
+    border-left:5px solid #EF4444;
+    border-radius:6px;
+    font-weight:600;
+}
+
+.lab-summary {
+    margin-top:25px;
+    padding:28px;
+    border-radius:14px;
+    text-align:center;
+    background:#0f172a;
+    border:2px solid #38bdf8;
+    color:#fff;
+}
+
+.lab-summary-title {
+    font-size:24px;
+    font-weight:700;
+    margin-bottom:20px;
+    color:#38bdf8;
+}
+
+.lab-summary-info {
+    text-align:left;
+    max-width:650px;
+    margin:0 auto 20px auto;
+}
+
+.lab-summary-row {
+    padding:10px 0;
+    border-bottom:1px solid #334155;
+}
+
+.lab-summary-label {
+    font-weight:700;
+    color:#94a3b8;
+    display:inline-block;
+    min-width:110px;
+}
+
+.result-percentage {
+    margin-top:20px;
+    font-size:42px;
+    font-weight:800;
+    color:#38bdf8;
+}
+
+.result-success {
+    margin-top:20px;
+    padding:15px;
+    background:#166534;
+    color:#dcfce7;
+    border:2px solid #22c55e;
+    border-radius:10px;
+    font-size:21px;
+    font-weight:700;
+}
+
+.result-failed {
+    margin-top:20px;
+    padding:15px;
+    background:#991b1b;
+    color:#fee2e2;
+    border:2px solid #ef4444;
+    border-radius:10px;
+    font-size:21px;
+    font-weight:700;
+}
+</style>
+HTML
+
+    # ============================================================
+    # RESULT SUMMARY
+    # ============================================================
+
+    cat <<HTML
+<div class="lab-summary">
+
+<div class="lab-summary-title">LAB RESULT SUMMARY</div>
+
+<div class="lab-summary-info">
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Student:</span>
+<span>$STUDENT_NAME</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Lab:</span>
+<span>$LAB_NAME</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Total Tasks:</span>
+<span>$TOTAL_TASKS</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Passed:</span>
+<span>$PASSED</span>
+</div>
+
+</div>
+
+<div class="result-percentage">$PERCENT%</div>
+
+<div class="$RESULT_CLASS">
+$RESULT_ICON $RESULT_TEXT
+</div>
+
+</div>
+HTML
+}
+#===============================================================
+validate_lab604_RHCSA() {
+
+    set +e
+    set +u
+    set +o pipefail
+
+    echo "<h2 style='color:2196F3;'>Checking Lab 604 - RHCSA (EX-200) Exam Preparation</h2>" 
+
+    TOTAL_TASKS=92
+    PASSED=0
+
+    LAB_NAME="Lab 604 - RHCSA (EX-200) Exam Preparation"
+    DATE=$(date "+%F %T")
+
+    RH_HOST=$(hostname -s)
+    STUDENT_NAME="${STUDENT_NAME:-${RH_HOST#rh-}}"
+    NTP_HOST="${NTP_SERVER_HOST:-vm-${STUDENT_NAME}}"
+
+    DEVELOPERS="/developers"
+    REPO_BASEOS="http://10.90.2.166/repos/BaseOS"
+    REPO_APPSTREAM="http://10.90.2.166/repos/AppStream"
+
+    # ------------------------------------------------------------
+    # CONFIGURATION - SELinux, HTTPD, USERs 
+    # ------------------------------------------------------------
+
+    WEB_ROOT="/var/www/html"
+    INDEX_FILE="$WEB_ROOT/index.html"
+
+    HTTP_PORT="83"
+    WEB_CONTENT="I am Enjoying RHCSA Preparation"
+
+    USER_UID="1326"
+    USER_NAME="alies"
+
+    ADMIN_GROUP="admins"
+    ADMIN_USERS=("max" "bob")
+    NON_ADMIN_USER="sarah"
+
+    PASSWORD_MAX_DAYS="90"
+    PASSWORD_EXPIRY_DAYS="45"
+
+   
+    # ============================================================
+    # CONFIGURATION - partition, lvm and misc tasks
+    # ============================================================
+
+    SWAP_PARTITION="/dev/sdb1"
+
+    PV_PARTITION="/dev/sdb2"
+    VG_NAME="myvg"
+    LV_NAME="myvol"
+    LV_PATH="/dev/${VG_NAME}/${LV_NAME}"
+    MOUNT_POINT="/app1"
+
+    PV_PARTITION2="/dev/sdb3"
+    VG_NAME2="datastore"
+    LV_NAME2="database"
+    LV_PATH2="/dev/${VG_NAME2}/${LV_NAME2}"
+    MOUNT_POINT2="/app2"
+
+    ACL_FILE="/var/tmp/fstab"
+
+    RESEARCH_SCRIPT="/root/myresearch"
+
+    # ------------------------------------------------------------
+    # HELPER FUNCTIONS
+    # ------------------------------------------------------------
+
+    root_cmd() {
+        if [[ $EUID -eq 0 ]]; then
+            "$@"
+        else
+            sudo "$@"
+        fi
+    }
+
+    podman_as() {
+    local USER_NAME="$1"
+    shift
+
+    local USER_INFO USER_UID USER_HOME
+
+    USER_INFO=$(getent passwd "$USER_NAME")
+    [[ -n "$USER_INFO" ]] || return 1
+
+    USER_UID=$(echo "$USER_INFO" | cut -d: -f3)
+    USER_HOME=$(echo "$USER_INFO" | cut -d: -f6)
+
+    root_cmd runuser -u "$USER_NAME" -- \
+        env \
+        HOME="$USER_HOME" \
+        USER="$USER_NAME" \
+        LOGNAME="$USER_NAME" \
+        XDG_RUNTIME_DIR="/run/user/$USER_UID" \
+        bash -c 'cd "$HOME" && exec podman "$@"' bash "$@"
+   }
+
+   user_systemctl() {
+    local USER_NAME="$1"
+    shift
+
+    local USER_INFO USER_UID USER_HOME
+
+    USER_INFO=$(getent passwd "$USER_NAME")
+
+    if [[ -z "$USER_INFO" ]]; then
+        return 1
+    fi
+
+    USER_UID=$(echo "$USER_INFO" | cut -d: -f3)
+    USER_HOME=$(echo "$USER_INFO" | cut -d: -f6)
+
+    root_cmd runuser -u "$USER_NAME" -- \
+        env \
+        HOME="$USER_HOME" \
+        USER="$USER_NAME" \
+        LOGNAME="$USER_NAME" \
+        XDG_RUNTIME_DIR="/run/user/$USER_UID" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$USER_UID/bus" \
+        systemctl --user "$@"
+    }
+
+    pass() {
+        echo "<div class='validation-pass'>✓ $1 – Pass</div>"
+        ((PASSED++))
+    }
+
+    fail() {
+        echo "<div class='validation-fail'>✗ $1 – Fail</div>"
+    }
+
+
+    # TASK 1 - RESET ROOT PASSWORD
+    ROOT_HASH=$(root_cmd getent shadow root 2>/dev/null | cut -d: -f2)
+
+    if [[ -n "$ROOT_HASH" ]] &&
+       python3 -c '
+import crypt, sys
+try:
+    stored = sys.argv[1]
+    result = crypt.crypt("redhat", stored)
+    sys.exit(0 if result == stored else 1)
+except Exception:
+    sys.exit(1)
+' "$ROOT_HASH" >/dev/null 2>&1; then
+
+        pass "Task 1: root password reset"
+
+    else
+        fail "Task 1: root password is not set to the required password"
+    fi
+
+    # TASK 2 - STATIC NETWORK AND HOSTNAME
+    NETWORK_OK=0
+
+    CONNECTION=$(nmcli -t -f NAME,DEVICE connection show --active 2>/dev/null |
+        awk -F: '$2 != "" {print $1; exit}')
+
+    if [[ -n "$CONNECTION" ]]; then
+
+        METHOD=$(nmcli -g ipv4.method connection show "$CONNECTION" 2>/dev/null)
+        ADDRESSES=$(nmcli -g ipv4.addresses connection show "$CONNECTION" 2>/dev/null)
+        GATEWAY=$(nmcli -g ipv4.gateway connection show "$CONNECTION" 2>/dev/null)
+        DNS=$(nmcli -g ipv4.dns connection show "$CONNECTION" 2>/dev/null)
+        AUTOCONNECT=$(nmcli -g connection.autoconnect connection show "$CONNECTION" 2>/dev/null)
+
+        if [[ "$METHOD" == "manual" ]] &&
+           grep -qE '/22([, ]|$)' <<< "$ADDRESSES" &&
+           [[ "$GATEWAY" == "10.90.0.1" ]] &&
+           grep -qF "192.168.111.50" <<< "$DNS" &&
+           [[ "$AUTOCONNECT" == "yes" ]] &&
+           [[ "$(hostname)" == "servera.linoop.us" ]]; then
+
+            NETWORK_OK=1
+        fi
+    fi
+
+    if [[ $NETWORK_OK -eq 1 ]]; then
+        pass "Task 2: static network, gateway, DNS and hostname"
+    else
+        fail "Task 2: static network configuration or hostname incorrect"
+    fi
+
+    # ============================================================
+    # TASK 3 - YUM/DNF REPOSITORIES
+    # ============================================================
+    
+    REPO_CHECK=$(awk -v base="$REPO_BASEOS" -v app="$REPO_APPSTREAM" '
+        function check_repo() {
+            if (enabled && url == base)
+                baseos=1
+    
+            if (enabled && url == app)
+                appstream=1
+        }
+    
+        /^\[.*\]/ {
+            check_repo()
+            enabled=1
+            url=""
+            next
+        }
+    
+        /^[[:space:]]*#/ || /^[[:space:]]*$/ {
+            next
+        }
+    
+        /^[[:space:]]*enabled[[:space:]]*=/ {
+            value=$0
+            sub(/^[^=]*=[[:space:]]*/, "", value)
+            enabled=(value == "1")
+        }
+    
+        /^[[:space:]]*baseurl[[:space:]]*=/ {
+            url=$0
+            sub(/^[^=]*=[[:space:]]*/, "", url)
+        }
+    
+        END {
+            check_repo()
+            print baseos+0, appstream+0
+        }
+    ' /etc/yum.repos.d/*.repo 2>/dev/null)
+    
+    read -r BASEOS_OK APPSTREAM_OK <<< "$REPO_CHECK"
+    
+    if [[ "$BASEOS_OK" -eq 1 && "$APPSTREAM_OK" -eq 1 ]]; then
+        pass "Task 3: BaseOS and AppStream repositories"
+    else
+        fail "Task 3: BaseOS or AppStream repository missing, disabled or incorrect"
+    fi 
+    # ------------------------------------------------------------
+    # TASK 4 - CHRONY TIME SYNCHRONIZATION
+    # ------------------------------------------------------------
+    CHRONY_OK=0
+    
+    NTP_HOST="${NTP_SERVER_HOST:-vm-${STUDENT_NAME}}"
+    
+    # Expected NTP IP
+    NTP_IP="${NTP_SERVER_IP:-}"
+    
+    if [[ -z "$NTP_IP" ]]; then
+        NTP_IP=$(timeout 3 getent ahostsv4 "$NTP_HOST" 2>/dev/null |
+            awk 'NR==1 {print $1; exit}')
+    fi
+    
+    # Package and service checks
+    if rpm -q chrony >/dev/null 2>&1 &&
+       systemctl is-active --quiet chronyd &&
+       systemctl is-enabled --quiet chronyd; then
+    
+        # Check configured server
+        CONFIGURED_SERVER=$(awk '
+            /^[[:space:]]*#/ {next}
+            $1 == "server" {print $2}
+        ' /etc/chrony.conf 2>/dev/null)
+    
+        CONFIG_OK=0
+    
+        while read -r SERVER; do
+            [[ -n "$SERVER" ]] || continue
+    
+            if [[ "$SERVER" == "$NTP_HOST" ||
+                  ( -n "$NTP_IP" && "$SERVER" == "$NTP_IP" ) ]]; then
+                CONFIG_OK=1
+                break
+            fi
+        done <<< "$CONFIGURED_SERVER"
+    
+    # Check selected or contributing synchronization source
+    SOURCE_OK=0
+
+        if [[ "$CONFIG_OK" -eq 1 ]]; then
+            CHRONY_SOURCES=$(timeout 5 chronyc -n sources 2>/dev/null)
+    
+            while read -r MARKER SOURCE _; do
+                [[ "$MARKER" == "^*" || "$MARKER" == "^+" ]] || continue
+    
+                if [[ "$SOURCE" == "$NTP_HOST" ||
+                      ( -n "$NTP_IP" && "$SOURCE" == "$NTP_IP" ) ]]; then
+                    SOURCE_OK=1
+                    break
+                fi
+            done <<< "$CHRONY_SOURCES"
+        fi
+    
+        if [[ "$CONFIG_OK" -eq 1 && "$SOURCE_OK" -eq 1 ]]; then
+            CHRONY_OK=1
+        fi
+    fi
+    
+    if [[ "$CHRONY_OK" -eq 1 ]]; then
+        pass "Task 4: Chrony time synchronization"
+    else
+        fail "Task 4: Chrony configuration or synchronization incorrect"
+    fi
+   
+    # ============================================================
+    # TASK 5 - AUTOFS AND NFS AUTOMATIC MOUNT
+    # ============================================================
+    AUTOFS_PACKAGE=0
+    AUTOFS_SERVICE_OK=0
+    AUTOFS_CONFIG=0
+    NFS_MOUNT_OK=0
+    
+    # NFS server details
+    NFS_SERVER_HOST="${NFS_SERVER_HOST:-vm-${STUDENT_NAME}}"
+    EXPECTED_NFS_SOURCE="${NFS_SERVER_HOST}:/remoteusers/user1"
+    
+    # Resolve NFS server hostname using /etc/hosts or DNS
+    EXPECTED_NFS_IP=$(getent ahostsv4 "$NFS_SERVER_HOST" 2>/dev/null |
+        awk 'NR==1 {print $1}')
+    
+    # 1. Verify package
+    if root_cmd rpm -q autofs >/dev/null 2>&1; then
+        AUTOFS_PACKAGE=1
+    fi
+    
+    # 2. Verify configuration
+    if root_cmd grep -Eq '^[[:space:]]*/-[[:space:]]+/etc/auto\.misc([[:space:]]|$)' \
+            /etc/auto.master 2>/dev/null &&
+    
+       root_cmd grep -Eq '^[[:space:]]*/rhome/user1[[:space:]]+-fstype=nfs[^[:space:]]*[[:space:]]+[^[:space:]]+:/remoteusers/user1([[:space:]]|$)' \
+            /etc/auto.misc 2>/dev/null; then
+    
+        AUTOFS_CONFIG=1
+    
+    elif root_cmd grep -Eq '^[[:space:]]*/rhome[[:space:]]+/etc/auto\.misc([[:space:]]|$)' \
+            /etc/auto.master 2>/dev/null &&
+    
+         root_cmd grep -Eq '^[[:space:]]*/?user1[[:space:]]+-fstype=nfs[^[:space:]]*[[:space:]]+[^[:space:]]+:/remoteusers/user1([[:space:]]|$)' \
+            /etc/auto.misc 2>/dev/null; then
+    
+        AUTOFS_CONFIG=1
+    fi
+    
+    # 3. Restart Autofs to load the latest configuration
+    if [[ $AUTOFS_PACKAGE -eq 1 && $AUTOFS_CONFIG -eq 1 ]]; then
+    
+        root_cmd systemctl restart autofs >/dev/null 2>&1
+    
+        sleep 2
+    
+        AUTOFS_SERVICE=$(root_cmd systemctl is-active autofs 2>/dev/null)
+        AUTOFS_ENABLED=$(root_cmd systemctl is-enabled autofs 2>/dev/null)
+    
+        if [[ "$AUTOFS_SERVICE" == "active" &&
+              "$AUTOFS_ENABLED" == "enabled" ]]; then
+    
+            AUTOFS_SERVICE_OK=1
+        fi
+    fi
+    
+    # 4. Trigger automatic mount as user1
+    if [[ $AUTOFS_SERVICE_OK -eq 1 ]] &&
+       id user1 >/dev/null 2>&1; then
+    
+        root_cmd timeout 15 runuser -u user1 -- \
+            bash -c 'cd /rhome/user1 && ls -la >/dev/null 2>&1' \
+            >/dev/null 2>&1
+    fi
+    
+    # 5. Wait for NFS mount to become available
+    for attempt in {1..10}; do
+    
+        NFS_DETAILS=$(root_cmd findmnt -rn -t nfs,nfs4 \
+            -o SOURCE,TARGET,FSTYPE 2>/dev/null |
+            awk '$2 == "/rhome/user1" {print $1, $3; exit}')
+    
+        MOUNT_SOURCE=$(awk '{print $1}' <<< "$NFS_DETAILS")
+        MOUNT_TYPE=$(awk '{print $2}' <<< "$NFS_DETAILS")
+    
+        if [[ "$MOUNT_TYPE" == "nfs" || "$MOUNT_TYPE" == "nfs4" ]]; then
+    
+            if [[ "$MOUNT_SOURCE" == "$EXPECTED_NFS_SOURCE" ||
+                  ( -n "$EXPECTED_NFS_IP" &&
+                    "$MOUNT_SOURCE" == "${EXPECTED_NFS_IP}:/remoteusers/user1" ) ]]; then
+    
+                NFS_MOUNT_OK=1
+                break
+            fi
+        fi
+    
+        sleep 1
+    done
+    
+    # FINAL RESULT
+    if [[ $AUTOFS_PACKAGE -eq 1 &&
+          $AUTOFS_SERVICE_OK -eq 1 &&
+          $AUTOFS_CONFIG -eq 1 &&
+          $NFS_MOUNT_OK -eq 1 ]]; then
+    
+        pass "Task 5: Autofs and NFS automatic mount"
+    else
+        fail "Task 5: Autofs service or NFS automatic mount incorrect"
+    fi
+    
+    #---------------------------------------------------------- 
+    # TASK 6 - COLLABORATIVE DIRECTORY
+    #----------------------------------------------------------
+    DIRECTORY_OK=0
+
+    if [[ -d "$DEVELOPERS" ]] &&
+       getent group developers >/dev/null 2>&1; then
+
+        GROUP_OWNER=$(stat -c '%G' "$DEVELOPERS" 2>/dev/null)
+        DIRECTORY_MODE=$(stat -c '%a' "$DEVELOPERS" 2>/dev/null)
+        DIRECTORY_PERMS=$(stat -c '%A' "$DEVELOPERS" 2>/dev/null)
+
+        if [[ "$GROUP_OWNER" == "developers" ]] &&
+           [[ "$DIRECTORY_MODE" == "3770" ]] &&
+           [[ "$DIRECTORY_PERMS" == "drwxrws--T." || "$DIRECTORY_PERMS" == "drwxrws--T" ]]; then
+
+            DIRECTORY_OK=1
+        fi
+    fi
+
+    if [[ $DIRECTORY_OK -eq 1 ]]; then
+        pass "Task 6: collaborative directory, group ownership, setgid and sticky bit"
+    else
+        fail "Task 6: collaborative directory permissions or ownership incorrect"
+    fi
+   
+
+    # ------------------------------------------------------------
+    # TASK 7 - SELINUX AND HTTPD CONFIGURATION
+    # ------------------------------------------------------------
+
+    TASK7_PASS=0
+
+    # Task 7a - SELinux must be enforcing
+
+    if [[ "$(getenforce 2>/dev/null)" == "Enforcing" ]]; then
+        pass "Task 7a: SELinux is configured in Enforcing mode"
+    else
+        fail "Task 7a: SELinux is not in Enforcing mode"
+    fi
+
+    # Task 7b - HTTPD installed, enabled and active
+
+    if root_cmd rpm -q httpd >/dev/null 2>&1 &&
+       root_cmd systemctl is-enabled httpd >/dev/null 2>&1 &&
+       root_cmd systemctl is-active httpd >/dev/null 2>&1; then
+        pass "Task 7b: HTTPD is installed, enabled and running"
+    else
+        fail "Task 7b: HTTPD installation or service configuration is incorrect"
+    fi
+
+    # Task 7c - HTTPD listening on port 83
+
+    if root_cmd grep -Eq '^[[:space:]]*Listen[[:space:]]+83([[:space:]]*)$' \
+        /etc/httpd/conf/httpd.conf &&
+       root_cmd ss -lnt 2>/dev/null | grep -qE '[:.]83[[:space:]]'; then
+        pass "Task 7c: HTTPD is configured and listening on port 83"
+    else
+        fail "Task 7c: HTTPD is not correctly listening on port 83"
+    fi
+
+    # Task 7d - SELinux HTTP port configuration
+
+    if root_cmd semanage port -l 2>/dev/null |
+       grep -E '^http_port_t[[:space:]]+tcp' |
+       grep -Eq '(^|[,[:space:]])83([,[:space:]]|$)'; then
+        pass "Task 7d: SELinux allows HTTPD to use port 83"
+    else
+        fail "Task 7d: SELinux HTTP port 83 configuration is incorrect"
+    fi
+
+    # Task 7e - Firewall port configuration
+
+    if root_cmd firewall-cmd --state >/dev/null 2>&1 &&
+       root_cmd firewall-cmd --query-port=83/tcp >/dev/null 2>&1; then
+        pass "Task 7e: Port 83/tcp is allowed through firewalld"
+    else
+        fail "Task 7e: Port 83/tcp is not allowed through firewalld"
+    fi
+
+    # Task 7f - Website content
+
+    if curl -fsS --max-time 5 http://localhost:83 2>/dev/null |
+       grep -Fq -- "$WEB_CONTENT"; then
+         pass "Task 7f: Website serves the required content on port 83"
+    else
+         fail "Task 7f: Website content is incorrect or unavailable on port 83"
+    fi
+
+    # ------------------------------------------------------------
+    # TASK 8 - USER CREATION WITH SPECIFIC UID
+    # ------------------------------------------------------------
+
+    TASK8_PASS=0
+
+    # Task 8a - User exists
+
+    if root_cmd id "$USER_NAME" >/dev/null 2>&1; then
+        pass "Task 8a: User alies exists"
+    else
+        fail "Task 8a: User alies does not exist"
+    fi
+
+    # Task 8b - UID verification
+
+    if [[ "$(root_cmd id -u "$USER_NAME" 2>/dev/null)" == "$USER_UID" ]]; then
+        pass "Task 8b: User alies has UID 1326"
+    else
+        fail "Task 8b: User alies does not have UID 1326"
+    fi
+
+    # ------------------------------------------------------------
+    # TASK 9 - GROUP AND USER MANAGEMENT
+    # ------------------------------------------------------------
+
+    TASK9_PASS=0
+
+    # Task 9a - admins group exists
+
+    if root_cmd getent group "$ADMIN_GROUP" >/dev/null 2>&1; then
+        pass "Task 9a: admins group exists"
+    else
+        fail "Task 9a: admins group does not exist"
+    fi
+
+    # Task 9b - max user exists
+
+    if root_cmd id max >/dev/null 2>&1; then
+        pass "Task 9b: User max exists"
+    else
+        fail "Task 9b: User max does not exist"
+    fi
+
+    # Task 9c - bob user exists
+
+    if root_cmd id bob >/dev/null 2>&1; then
+        pass "Task 9c: User bob exists"
+    else
+        fail "Task 9c: User bob does not exist"
+    fi
+
+    # Task 9d - sarah user exists
+
+    if root_cmd id sarah >/dev/null 2>&1; then
+        pass "Task 9d: User sarah exists"
+    else
+        fail "Task 9d: User sarah does not exist"
+    fi
+
+    # Task 9e - max belongs to admins
+
+    if root_cmd id -nG max 2>/dev/null |
+       tr ' ' '\n' | grep -Fxq "$ADMIN_GROUP"; then
+        pass "Task 9e: User max is a member of admins"
+    else
+        fail "Task 9e: User max is not a member of admins"
+    fi
+
+    # Task 9f - bob belongs to admins
+
+    if root_cmd id -nG bob 2>/dev/null |
+       tr ' ' '\n' | grep -Fxq "$ADMIN_GROUP"; then
+        pass "Task 9f: User bob is a member of admins"
+    else
+        fail "Task 9f: User bob is not a member of admins"
+    fi
+
+    # Task 9g - sarah must not belong to admins
+
+    if root_cmd id -nG sarah 2>/dev/null |
+       tr ' ' '\n' | grep -Fxq "$ADMIN_GROUP"; then
+        fail "Task 9g: User sarah must not belong to admins"
+    else
+        pass "Task 9g: User sarah is not a member of admins"
+    fi
+
+    # Task 9h - sarah must have a non-interactive shell
+
+    SARAH_SHELL=$(root_cmd getent passwd sarah 2>/dev/null | awk -F: '{print $7}')
+
+    if [[ "$SARAH_SHELL" == "/sbin/nologin" ||
+          "$SARAH_SHELL" == "/bin/false" ]]; then
+        pass "Task 9h: User sarah has a non-interactive login shell"
+    else
+        fail "Task 9h: User sarah does not have a non-interactive login shell"
+    fi
+
+    # Task 9i - max must be a secondary member of admins
+
+    MAX_PRIMARY_GID=$(root_cmd id -g max 2>/dev/null)
+    ADMIN_GID=$(root_cmd getent group admins 2>/dev/null | cut -d: -f3)
+
+    if [[ -n "$ADMIN_GID" && "$MAX_PRIMARY_GID" != "$ADMIN_GID" ]] &&
+       root_cmd id -nG max 2>/dev/null |
+       tr ' ' '\n' | grep -Fxq admins; then
+        pass "Task 9i: admins is a secondary group for max"
+    else
+        fail "Task 9i: admins is not configured as a secondary group for max"
+    fi
+
+    # Task 9j - bob must be a secondary member of admins
+
+    BOB_PRIMARY_GID=$(root_cmd id -g bob 2>/dev/null)
+
+    if [[ -n "$ADMIN_GID" && "$BOB_PRIMARY_GID" != "$ADMIN_GID" ]] &&
+       root_cmd id -nG bob 2>/dev/null |
+       tr ' ' '\n' | grep -Fxq admins; then
+        pass "Task 9j: admins is a secondary group for bob"
+    else
+        fail "Task 9j: admins is not configured as a secondary group for bob"
+    fi
+
+    # ------------------------------------------------------------
+    # TASK 10 - PASSWORD AGING CONFIGURATION
+    # ------------------------------------------------------------
+
+    TASK10_PASS=0
+
+    # Task 10a - PASS_MAX_DAYS in login.defs
+
+    if root_cmd awk '
+        $1 == "PASS_MAX_DAYS" && $2 == "90" { found=1 }
+        END { exit !found }
+    ' /etc/login.defs; then
+        pass "Task 10a: PASS_MAX_DAYS is configured as 90"
+    else
+        fail "Task 10a: PASS_MAX_DAYS is not configured as 90"
+    fi
+
+    # Task 10b - max must change password at next login
+
+    MAX_LAST_CHANGE=$(root_cmd chage -l max 2>/dev/null |
+        awk -F: '/Last password change/ {
+            sub(/^[[:space:]]+/, "", $2)
+            print $2
+        }')
+
+    if [[ "$MAX_LAST_CHANGE" == "password must be changed" ]]; then
+        pass "Task 10b: User max must change password at next login"
+    else
+        fail "Task 10b: User max is not required to change password at next login"
+    fi
+
+    # Task 10c - max account expiration date
+
+    MAX_EXPIRY=$(root_cmd env LC_ALL=C chage -l max 2>/dev/null |
+        awk -F: '/Account expires/ {
+            sub(/^[[:space:]]+/, "", $2)
+            print $2
+        }')
+    
+    MAX_EXPIRY_ISO=$(date -d "$MAX_EXPIRY" +%F 2>/dev/null)
+    EXPECTED_EXPIRY=$(date -d "+45 days" +%F)
+    
+    if [[ -n "$MAX_EXPIRY_ISO" &&
+          "$MAX_EXPIRY_ISO" == "$EXPECTED_EXPIRY" ]]; then
+        pass "Task 10c: User max account expiration is configured for 45 days"
+    else
+        fail "Task 10c: User max account expiration date is incorrect"
+    fi
+    
+    # ------------------------------------------------------------
+    # TASK 11 - PASSWORDLESS SUDO CONFIGURATION
+    # ------------------------------------------------------------
+
+    TASK11_PASS=0
+
+    # Task 11a - sudoers configuration must be valid
+
+    if root_cmd visudo -c >/dev/null 2>&1; then
+        pass "Task 11a: Sudoers configuration is valid"
+    else
+        fail "Task 11a: Sudoers configuration contains errors"
+    fi
+
+    # Task 11b - max must have passwordless sudo
+
+    if root_cmd -u max sudo -n -l 2>/dev/null |
+       grep -qE 'NOPASSWD:[[:space:]]*ALL|NOPASSWD:[[:space:]]*/'; then
+        pass "Task 11b: User max has passwordless sudo access"
+    else
+        fail "Task 11b: User max does not have passwordless sudo access"
+    fi
+
+    # Task 11c - bob must have passwordless sudo
+
+    if root_cmd -u bob sudo -n -l 2>/dev/null |
+       grep -qE 'NOPASSWD:[[:space:]]*ALL|NOPASSWD:[[:space:]]*/'; then
+        pass "Task 11c: User bob has passwordless sudo access"
+    else
+        fail "Task 11c: User bob does not have passwordless sudo access"
+    fi
+
+    # ------------------------------------------------------------
+    # TASK 12 - INSTALL RPM DEVELOPMENT TOOLS
+    # ------------------------------------------------------------
+
+    # Task 12 - Package group installation
+
+    if root_cmd dnf -q group list --installed 2>/dev/null |
+        grep -Fq "RPM Development Tools"; then
+
+        pass "Task 12: RPM Development Tools package group is installed"
+
+    else
+
+        fail "Task 12: RPM Development Tools package group is not installed"
+
+    fi
+
+
+    # ------------------------------------------------------------
+    # TASK 13 - BUILD CONTAINER IMAGE AS LINDA
+    # ------------------------------------------------------------
+
+    # Task 13 - Verify webimage
+
+    if podman_as linda image exists webimage >/dev/null 2>&1; then
+
+        pass "Task 13: Container image webimage exists for user linda"
+
+    else
+
+        fail "Task 13: Container image webimage is missing for user linda"
+
+    fi
+
+
+    # ============================================================
+    # TASK 14 - CREATE AND CONFIGURE CONTAINER AS LINDA
+    # ============================================================
+    
+    LINDA_CONTAINER="myweb"
+    LINDA_SERVICE="container-myweb.service"
+    
+    LINDA_OK=0
+    
+    # Get container information with one inspect command
+    LINDA_INSPECT=$(podman_as linda inspect "$LINDA_CONTAINER" \
+        --format '{{.State.Running}}|{{.Config.Image}}|{{range .Mounts}}{{.Source}}|{{.Destination}};{{end}}' \
+        2>/dev/null)
+    
+    IFS='|' read -r LINDA_RUNNING LINDA_IMAGE LINDA_MOUNTS <<< "$LINDA_INSPECT"
+    
+    # Task 14a - Container existence, image and running status
+    if [[ "$LINDA_RUNNING" == "true" &&
+          "$LINDA_IMAGE" == *"webimage"* ]]; then
+        pass "Task 14a: Container myweb exists, uses webimage and is running"
+    else
+        fail "Task 14a: Container myweb is missing or incorrectly configured"
+    fi
+    
+    # Task 14b - Port publishing
+    LINDA_PORT=$(podman_as linda port "$LINDA_CONTAINER" 8080/tcp 2>/dev/null)
+    
+    if grep -Eq '(^|:)8090$' <<< "$LINDA_PORT"; then
+        pass "Task 14b: Container port 8080 is published on host port 8090"
+    else
+        fail "Task 14b: Container port publishing is incorrect"
+    fi
+    
+    # Task 14c - Host directories
+    if [[ -d /opt/myactions && -d /opt/myplans ]]; then
+        pass "Task 14c: Host directories /opt/myactions and /opt/myplans exist"
+    else
+        fail "Task 14c: Required host directories are missing"
+    fi
+    
+    # Task 14d - Volume mounts
+    if [[ "$LINDA_MOUNTS" == *"/opt/myactions|/tmp/data1"* &&
+          "$LINDA_MOUNTS" == *"/opt/myplans|/tmp/data2"* ]]; then
+        pass "Task 14d: Both host directories are correctly mounted inside myweb"
+    else
+        fail "Task 14d: Container volume mounts are incorrect"
+    fi
+    
+    # Task 14e - Systemd service
+    if root_cmd test -f /home/linda/.config/systemd/user/container-myweb.service; then
+        pass "Task 14e: Systemd service container-myweb.service exists"
+    else
+        fail "Task 14e: Systemd service container-myweb.service is missing or has incorrect ownership"
+    fi
+    
+    # Task 14f - Systemd service enabled
+    if user_systemctl linda is-enabled "$LINDA_SERVICE" >/dev/null 2>&1; then
+        pass "Task 14f: Container systemd service is enabled for user linda"
+    else
+        fail "Task 14f: Container systemd service is not enabled for user linda"
+    fi
+
+    # Task 14g - Lingering enabled
+    if root_cmd test -f /var/lib/systemd/linger/linda; then
+        pass "Task 14g: Lingering is enabled for user linda"
+    else
+        fail "Task 14g: Lingering is not enabled for user linda"
+    fi
+    
+    # ------------------------------------------------------------
+    # TASK 15 - BUILD CONTAINER IMAGE AS PARADISE
+    # ------------------------------------------------------------
+
+    # Task 15 - Verify new_webimage
+
+    if podman_as paradise image exists new_webimage >/dev/null 2>&1; then
+
+        pass "Task 15: Container image new_webimage exists for user paradise"
+
+    else
+
+        fail "Task 15: Container image new_webimage is missing for user paradise"
+
+    fi
+
+    # ============================================================
+    # TASK 16 - CREATE AND CONFIGURE CONTAINER AS PARADISE
+    # ============================================================
+    
+    PARADISE_CONTAINER="myweb1"
+    PARADISE_SERVICE="container-myweb1.service"
+    
+    # Get container information with one inspect command
+    PARADISE_INSPECT=$(podman_as paradise inspect "$PARADISE_CONTAINER" \
+        --format '{{.State.Running}}|{{.Config.Image}}|{{range .Mounts}}{{.Source}}|{{.Destination}};{{end}}' \
+        2>/dev/null)
+    
+    IFS='|' read -r PARADISE_RUNNING PARADISE_IMAGE PARADISE_MOUNTS <<< "$PARADISE_INSPECT"
+    
+    # Task 16a - Container existence, image and running status
+    if [[ "$PARADISE_RUNNING" == "true" &&
+          "$PARADISE_IMAGE" == *"new_webimage"* ]]; then
+        pass "Task 16a: Container myweb1 exists, uses new_webimage and is running"
+    else
+        fail "Task 16a: Container myweb1 is missing or incorrectly configured"
+    fi
+    
+    # Task 16b - Host directories
+    if [[ -d /opt/web && -d /opt/programs ]]; then
+        pass "Task 16b: Host directories /opt/web and /opt/programs exist"
+    else
+        fail "Task 16b: Required host directories are missing"
+    fi
+    
+    # Task 16c - Volume mounts
+    if [[ "$PARADISE_MOUNTS" == *"/opt/web|/tmp/mnt1"* &&
+          "$PARADISE_MOUNTS" == *"/opt/programs|/tmp/mnt2"* ]]; then
+        pass "Task 16c: Both host directories are correctly mounted inside myweb1"
+    else
+        fail "Task 16c: Container volume mounts are incorrect"
+    fi
+    
+    # Task 16d - Host file existence
+    if [[ -f /opt/web/web_file1 ]]; then
+        pass "Task 16d: File web_file1 exists in /opt/web"
+    else
+        fail "Task 16d: File web_file1 is missing from /opt/web"
+    fi
+    
+    # Task 16e - File accessibility inside container
+    if podman_as paradise exec "$PARADISE_CONTAINER" \
+        test -f /tmp/mnt1/web_file1 >/dev/null 2>&1; then
+        pass "Task 16e: File web_file1 is accessible inside myweb1"
+    else
+        fail "Task 16e: File web_file1 is not accessible inside myweb1"
+    fi
+    
+    # Task 16f - Systemd service
+    if root_cmd test -f /home/paradise/.config/systemd/user/container-myweb1.service; then
+        pass "Task 16f: Systemd service container-myweb1.service exists"
+    else
+        fail "Task 16f: Systemd service container-myweb1.service is missing or has incorrect ownership"
+    fi
+    
+    # Task 16g - Systemd enabled and lingering
+    if user_systemctl paradise is-enabled "$PARADISE_SERVICE" >/dev/null 2>&1 &&
+       root_cmd test -f /var/lib/systemd/linger/linda; then 
+        pass "Task 16g: Systemd service is enabled and lingering is configured for paradise"
+    else
+        fail "Task 16g: Automatic startup configuration is incorrect for paradise"
+    fi
+
+    # ============================================================
+    # TASK 17: CREATE SWAP SPACE
+    # ============================================================
+
+    # Task 17a: Swap partition exists and is approximately 512 MiB
+    SWAP_SIZE=$(root_cmd blockdev --getsize64 "$SWAP_PARTITION" 2>/dev/null)
+
+    if [[ -n "$SWAP_SIZE" ]] && \
+       (( SWAP_SIZE >= 500*1024*1024 && SWAP_SIZE <= 530*1024*1024 )); then
+        pass "Task 17a: 512 MiB swap partition created on /dev/sdb1"
+    else
+        fail "Task 17a: 512 MiB swap partition created on /dev/sdb1"
+    fi
+
+    # Task 17b: Partition is formatted as swap
+    SWAP_TYPE=$(root_cmd blkid -s TYPE -o value "$SWAP_PARTITION" 2>/dev/null)
+
+    if [[ "$SWAP_TYPE" == "swap" ]]; then
+        pass "Task 17b: /dev/sdb1 initialized as swap"
+    else
+        fail "Task 17b: /dev/sdb1 initialized as swap"
+    fi
+
+    # Task 17c: Swap is currently active
+    if root_cmd swapon --show=NAME --noheadings 2>/dev/null | \
+       grep -Fxq "$SWAP_PARTITION"; then
+        pass "Task 17c: Swap partition is currently active"
+    else
+        fail "Task 17c: Swap partition is currently active"
+    fi
+
+    # Task 17d: Swap is configured in /etc/fstab
+    if root_cmd awk -v dev="$SWAP_PARTITION" '
+        $0 !~ /^[[:space:]]*#/ && $3 == "swap" &&
+        ($1 == dev || $1 ~ /^UUID=/) { found=1 }
+        END { exit !found }
+    ' /etc/fstab 2>/dev/null; then
+        pass "Task 17d: Swap configured for automatic activation at boot"
+    else
+        fail "Task 17d: Swap configured for automatic activation at boot"
+    fi
+
+    # ============================================================
+    # TASK 18: CREATE AND EXTEND LOGICAL VOLUME
+    # ============================================================
+
+    # Task 18a: /dev/sdb2 initialized as a physical volume
+    if root_cmd pvs "$PV_PARTITION" >/dev/null 2>&1; then
+        pass "Task 18a: /dev/sdb2 initialized as a physical volume"
+    else
+        fail "Task 18a: /dev/sdb2 initialized as a physical volume"
+    fi
+
+    # Task 18b: Volume group myvg exists
+    if root_cmd vgs "$VG_NAME" >/dev/null 2>&1; then
+        pass "Task 18b: Volume group myvg created"
+    else
+        fail "Task 18b: Volume group myvg created"
+    fi
+
+    # Task 18c: Logical volume myvol exists
+    if root_cmd lvs "$LV_PATH" >/dev/null 2>&1; then
+        pass "Task 18c: Logical volume myvol created"
+    else
+        fail "Task 18c: Logical volume myvol created"
+    fi
+
+    # Task 18d: Logical volume formatted with XFS
+    LV_TYPE=$(root_cmd blkid -s TYPE -o value "$LV_PATH" 2>/dev/null)
+
+    if [[ "$LV_TYPE" == "xfs" ]]; then
+        pass "Task 18d: Logical volume formatted with XFS"
+    else
+        fail "Task 18d: Logical volume formatted with XFS"
+    fi
+
+    # Task 18e: Logical volume mounted on /app1
+    APP1_SOURCE=$(root_cmd findmnt -rn -M "$MOUNT_POINT" -o SOURCE 2>/dev/null)
+    APP1_TYPE=$(root_cmd findmnt -rn -M "$MOUNT_POINT" -o FSTYPE 2>/dev/null)
+
+    if [[ -n "$APP1_SOURCE" && "$APP1_TYPE" == "xfs" ]]; then
+        pass "Task 18e: XFS logical volume mounted on /app1"
+    else
+        fail "Task 18e: XFS logical volume mounted on /app1"
+    fi
+
+    # Task 18f: Logical volume extended to approximately 500 MiB
+    LV_SIZE=$(root_cmd lvs --noheadings --units m --nosuffix -o lv_size "$LV_PATH" 2>/dev/null | xargs)
+
+    if [[ "$LV_SIZE" =~ ^[0-9]+([.][0-9]+)?$ ]] && \
+       awk -v size="$LV_SIZE" 'BEGIN { exit !(size >= 490 && size <= 510) }'; then
+        pass "Task 18f: Logical volume extended to approximately 500 MiB"
+    else
+        fail "Task 18f: Logical volume extended to approximately 500 MiB"
+    fi
+
+    # Task 18g: Filesystem size reflects the extension
+    APP1_SIZE=$(root_cmd df -BM --output=size "$MOUNT_POINT" 2>/dev/null | tail -1 | tr -dc '0-9')
+
+    if [[ "$APP1_SIZE" =~ ^[0-9]+$ ]] && \
+       (( APP1_SIZE >= 430 && APP1_SIZE <= 480 )); then
+        pass "Task 18g: XFS filesystem on /app1 extended successfully"
+    else
+        fail "Task 18g: XFS filesystem on /app1 extended successfully"
+    fi
+
+    # ============================================================
+    # TASK 19: CREATE LOGICAL VOLUME WITH 8 MiB EXTENTS
+    # ============================================================
+
+    # Task 19a: /dev/sdb3 initialized as a physical volume
+    if root_cmd pvs "$PV_PARTITION2" >/dev/null 2>&1; then
+        pass "Task 19a: /dev/sdb3 initialized as a physical volume"
+    else
+        fail "Task 19a: /dev/sdb3 initialized as a physical volume"
+    fi
+
+    # Task 19b: Volume group datastore exists
+    if root_cmd vgs "$VG_NAME2" >/dev/null 2>&1; then
+        pass "Task 19b: Volume group datastore created"
+    else
+        fail "Task 19b: Volume group datastore created"
+    fi
+
+    # Task 19c: Physical extent size is 8 MiB
+    PE_SIZE=$(root_cmd vgs --noheadings --units m --nosuffix \
+        -o vg_extent_size "$VG_NAME2" 2>/dev/null | xargs)
+
+    if [[ "$PE_SIZE" =~ ^[0-9]+([.][0-9]+)?$ ]] && \
+       awk -v size="$PE_SIZE" 'BEGIN { exit !(size >= 7.9 && size <= 8.1) }'; then
+        pass "Task 19c: Physical extent size configured as 8 MiB"
+    else
+        fail "Task 19c: Physical extent size configured as 8 MiB"
+    fi
+
+    # Task 19d: Logical volume database contains exactly 50 extents
+
+    LV_SIZE_BYTES=$(root_cmd blockdev --getsize64 "$LV_PATH2" 2>/dev/null)
+
+    EXPECTED_SIZE_BYTES=$((50 * 8 * 1024 * 1024))
+
+    if [[ "$LV_SIZE_BYTES" == "$EXPECTED_SIZE_BYTES" ]]; then
+        pass "Task 19d: Logical volume database created with 50 extents"
+    else
+        fail "Task 19d: Logical volume database created with 50 extents"
+    fi
+
+    # Task 19e: Logical volume formatted with VFAT
+    LV_TYPE2=$(root_cmd blkid -s TYPE -o value "$LV_PATH2" 2>/dev/null)
+
+    if [[ "$LV_TYPE2" == "vfat" ]]; then
+        pass "Task 19e: Logical volume database formatted with VFAT"
+    else
+        fail "Task 19e: Logical volume database formatted with VFAT"
+    fi
+
+    # Task 19f: Logical volume mounted on /app2
+    APP2_SOURCE=$(root_cmd findmnt -rn -M "$MOUNT_POINT2" -o SOURCE 2>/dev/null)
+    APP2_TYPE=$(root_cmd findmnt -rn -M "$MOUNT_POINT2" -o FSTYPE 2>/dev/null)
+
+    if [[ -n "$APP2_SOURCE" && "$APP2_TYPE" == "vfat" ]]; then
+        pass "Task 19f: VFAT logical volume mounted on /app2"
+    else
+        fail "Task 19f: VFAT logical volume mounted on /app2"
+    fi
+
+    # Task 19g: /app2 configured in /etc/fstab
+    if root_cmd awk -v mount="$MOUNT_POINT2" '
+        $0 !~ /^[[:space:]]*#/ && $2 == mount && $3 == "vfat" { found=1 }
+        END { exit !found }
+    ' /etc/fstab 2>/dev/null; then
+        pass "Task 19g: /app2 configured for automatic mounting at boot"
+    else
+        fail "Task 19g: /app2 configured for automatic mounting at boot"
+    fi
+
+    # ============================================================
+    # TASK 20: CONFIGURE DEFAULT PERMISSIONS FOR USER BOB
+    # ============================================================
+
+    # Task 20a: User bob exists
+    if getent passwd bob >/dev/null 2>&1; then
+        pass "Task 20a: User bob exists"
+    else
+        fail "Task 20a: User bob exists"
+    fi
+
+    # Task 20b: Persistent umask 002 configured for bob
+    BOB_HOME=$(getent passwd bob | cut -d: -f6)
+
+    if [[ -n "$BOB_HOME" ]] && \
+       root_cmd grep -Eq '^[[:space:]]*umask[[:space:]]+0*02([[:space:]]|$)' \
+       "$BOB_HOME/.bashrc" "$BOB_HOME/.bash_profile" "$BOB_HOME/.profile" 2>/dev/null; then
+        pass "Task 20b: Persistent umask 002 configured for bob"
+    else
+        fail "Task 20b: Persistent umask 002 configured for bob"
+    fi
+
+    # Task 20c: Bob's effective login umask is 002
+    BOB_UMASK=$(root_cmd runuser -l bob -c 'bash -lc umask' 2>/dev/null | tail -1 | xargs)
+
+    if [[ "$BOB_UMASK" == "0002" || "$BOB_UMASK" == "002" ]]; then
+        pass "Task 20c: Bob's effective umask is 002"
+    else
+        fail "Task 20c: Bob's effective umask is 002"
+    fi
+
+    # ============================================================
+    # TASK 21: COPY /etc/fstab AND CONFIGURE ACL PERMISSIONS
+    # ============================================================
+
+    # Task 21a: File copied to /var/tmp/fstab
+    if root_cmd test -f "$ACL_FILE" && \
+       root_cmd cmp -s /etc/fstab "$ACL_FILE"; then
+        pass "Task 21a: /etc/fstab copied to /var/tmp/fstab"
+    else
+        fail "Task 21a: /etc/fstab copied to /var/tmp/fstab"
+    fi
+
+    # Task 21b: File owner is root
+    FILE_OWNER=$(root_cmd stat -c '%U' "$ACL_FILE" 2>/dev/null)
+
+    if [[ "$FILE_OWNER" == "root" ]]; then
+        pass "Task 21b: Owner of /var/tmp/fstab is root"
+    else
+        fail "Task 21b: Owner of /var/tmp/fstab is root"
+    fi
+
+    # Task 21c: File group is root
+    FILE_GROUP=$(root_cmd stat -c '%G' "$ACL_FILE" 2>/dev/null)
+
+    if [[ "$FILE_GROUP" == "root" ]]; then
+        pass "Task 21c: Group of /var/tmp/fstab is root"
+    else
+        fail "Task 21c: Group of /var/tmp/fstab is root"
+    fi
+
+    # Task 21d: File has no execute permissions
+    FILE_MODE=$(root_cmd stat -c '%A' "$ACL_FILE" 2>/dev/null)
+
+    if [[ -n "$FILE_MODE" && "$FILE_MODE" != *x* ]]; then
+        pass "Task 21d: No execute permissions assigned to /var/tmp/fstab"
+    else
+        fail "Task 21d: No execute permissions assigned to /var/tmp/fstab"
+    fi
+
+    # Task 21e: Harry has read and write permissions
+    if root_cmd getfacl -cp "$ACL_FILE" 2>/dev/null | \
+       grep -Eq '^user:harry:rw-($|[[:space:]])'; then
+        pass "Task 21e: Harry has read and write ACL permissions"
+    else
+        fail "Task 21e: Harry has read and write ACL permissions"
+    fi
+
+    # Task 21f: Natasha has no read or write permissions
+    if root_cmd getfacl -cp "$ACL_FILE" 2>/dev/null | \
+       grep -Eq '^user:natasha:---($|[[:space:]])'; then
+        pass "Task 21f: Natasha has no read or write ACL permissions"
+    else
+        fail "Task 21f: Natasha has no read or write ACL permissions"
+    fi
+
+    # Task 21g: Other users have read-only permissions
+    if root_cmd getfacl -cp "$ACL_FILE" 2>/dev/null | \
+       grep -Eq '^other::r--($|[[:space:]])'; then
+        pass "Task 21g: Other users have read-only permissions"
+    else
+        fail "Task 21g: Other users have read-only permissions"
+    fi
+
+    # ============================================================
+    # TASK 22: CONFIGURE CRON JOBS
+    # ============================================================
+
+    # Task 22a: Bob's cron job runs every minute
+    BOB_CRON=$(root_cmd crontab -u bob -l 2>/dev/null)
+
+    if echo "$BOB_CRON" | \
+       grep -Eq '^[[:space:]]*\*[[:space:]]+\*[[:space:]]+\*[[:space:]]+\*[[:space:]]+\*[[:space:]]+logger[[:space:]]+-i[[:space:]]+.*Preparing for RHCSA Ex200 Exam'; then
+        pass "Task 22a: Bob's cron job is configured to run every minute"
+    else
+        fail "Task 22a: Bob's cron job is configured to run every minute"
+    fi
+
+    # Task 22b: Harry's cron job runs daily at 12:30 PM
+    HARRY_CRON=$(root_cmd crontab -u harry -l 2>/dev/null)
+
+    if echo "$HARRY_CRON" | \
+       grep -Eq '^[[:space:]]*30[[:space:]]+12[[:space:]]+\*[[:space:]]+\*[[:space:]]+\*[[:space:]]+echo[[:space:]]+.*hello'; then
+        pass "Task 22b: Harry's cron job is configured for 12:30 PM daily"
+    else
+        fail "Task 22b: Harry's cron job is configured for 12:30 PM daily"
+    fi
+
+    # Task 22c: Natasha is denied access to cron
+    NATASHA_CRON_DENIED=0
+
+    if root_cmd test -f /etc/cron.allow; then
+        if ! root_cmd grep -Fxq natasha /etc/cron.allow 2>/dev/null; then
+            NATASHA_CRON_DENIED=1
+        fi
+    elif root_cmd test -f /etc/cron.deny; then
+        if root_cmd grep -Fxq natasha /etc/cron.deny 2>/dev/null; then
+            NATASHA_CRON_DENIED=1
+        fi
+    fi
+
+    if [[ "$NATASHA_CRON_DENIED" -eq 1 ]]; then
+        pass "Task 22c: Natasha is prevented from using cron"
+    else
+        fail "Task 22c: Natasha is prevented from using cron"
+    fi
+
+    # ============================================================
+    # TASK 23: CONFIGURE TUNED PROFILE
+    # ============================================================
+
+    # Task 23a: Tuned service is active
+    if root_cmd systemctl is-active --quiet tuned 2>/dev/null; then
+        pass "Task 23a: Tuned service is active"
+    else
+        fail "Task 23a: Tuned service is active"
+    fi
+
+    # Task 23b: Recommended tuned profile is active
+    RECOMMENDED_PROFILE=$(root_cmd tuned-adm recommend 2>/dev/null | xargs)
+    ACTIVE_PROFILE=$(root_cmd tuned-adm active 2>/dev/null | sed 's/^Current active profile:[[:space:]]*//' | xargs)
+
+    if [[ -n "$RECOMMENDED_PROFILE" && "$ACTIVE_PROFILE" == "$RECOMMENDED_PROFILE" ]]; then
+        pass "Task 23b: Recommended tuned profile is active"
+     else
+         fail "Task 23b: Recommended tuned profile is active"
+     fi
+
+    # ============================================================
+    # TASK 24: CREATE AND COMPRESS ARCHIVES
+    # ============================================================
+
+    # Task 24a: /var/tmp archived and compressed using gzip
+    if root_cmd test -s /root/test.tar.gz && \
+       root_cmd tar -tzf /root/test.tar.gz >/dev/null 2>&1; then
+        pass "Task 24a: /var/tmp archived using gzip at /root/test.tar.gz"
+    else
+        fail "Task 24a: /var/tmp archived using gzip at /root/test.tar.gz"
+    fi
+
+    # Task 24b: /usr/bin archived and compressed using bzip2
+    if root_cmd test -s /tmp/archive.tar.bz2 && \
+       root_cmd tar -tjf /tmp/archive.tar.bz2 >/dev/null 2>&1; then
+        pass "Task 24b: /usr/bin archived using bzip2 at /tmp/archive.tar.bz2"
+    else
+        fail "Task 24b: /usr/bin archived using bzip2 at /tmp/archive.tar.bz2"
+    fi
+
+    # ============================================================
+    # TASK 25: FIND, COPY, GREP AND SHELL SCRIPT
+    # ============================================================
+
+    # Task 25a: Files newer than 30 days under /usr/share copied to /tmp/new_dir
+    if root_cmd bash -c '
+        DEST=/tmp/new_dir
+    
+        [[ -d "$DEST" ]] || exit 1
+    
+        while IFS= read -r -d "" FILE; do
+            [[ -f "$DEST/$(basename "$FILE")" ]] || exit 1
+        done < <(find /usr/share -type f -mtime -30 -print0 2>/dev/null)
+    '; then
+        pass "Task 25a: Files newer than 30 days copied to /tmp/new_dir"
+    else
+        fail "Task 25a: Files newer than 30 days copied to /tmp/new_dir"
+    fi
+
+    # Task 25b: Files and directories owned by linda under /opt copied to /var/tmp/linda
+    if root_cmd bash -c '
+        DEST=/var/tmp/linda
+    
+        [[ -d "$DEST" ]] || exit 1
+    
+        while IFS= read -r -d "" FILE; do
+            TARGET="$DEST/$(basename "$FILE")"
+    
+            if [[ -f "$FILE" ]]; then
+                [[ -f "$TARGET" ]] || exit 1
+    
+            elif [[ -d "$FILE" ]]; then
+                [[ -d "$TARGET" ]] || exit 1
+            fi
+    
+        done < <(find /opt \( -type f -o -type d \) -user linda -print0 2>/dev/null)
+    '; then
+        pass "Task 25b: Files and directories owned by linda copied to /var/tmp/linda"
+    else
+        fail "Task 25b: Files and directories owned by linda copied to /var/tmp/linda"
+    fi
+    
+    # Task 25c: Case-sensitive Root search saved with line numbers
+    EXPECTED_OUTPUT=$(root_cmd grep -n 'Root' /etc/ssh/sshd_config 2>/dev/null)
+    ACTUAL_OUTPUT=$(root_cmd cat /var/tmp/string_output 2>/dev/null)
+    
+    if root_cmd test -f /var/tmp/string_output && \
+       [[ -n "$EXPECTED_OUTPUT" ]] && \
+       [[ "$ACTUAL_OUTPUT" == "$EXPECTED_OUTPUT" ]]; then
+    
+        pass "Task 25c: Case-sensitive Root search saved with line numbers"
+    else
+        fail "Task 25c: Case-sensitive Root search saved with line numbers"
+    fi
+
+    # Task 25d: Script finds files belonging to group admins and copies them
+    DEVELOPERS_SCRIPT="/root/dev_script.sh"
+
+    if root_cmd test -x "$DEVELOPERS_SCRIPT" &&
+       root_cmd test -d /tmp/dev_dir/developers; then
+    
+        pass "Task 25d: Script finds and copies developers directory"
+    
+    else
+        fail "Task 25d: Script missing, not executable, execution failed or developers directory not copied"
+    fi
+    # Task 25e: Files larger than 4 MiB under /etc copied to /find/largefiles
+    if root_cmd bash -c '
+        DEST=/find/largefiles
+    
+        [[ -d "$DEST" ]] || exit 1
+    
+        while IFS= read -r -d "" FILE; do
+            [[ -f "$DEST/$(basename "$FILE")" ]] || exit 1
+        done < <(find /etc -type f -size +4M -print0 2>/dev/null)
+    '; then
+        pass "Task 25e: Files larger than 4 MiB copied to /find/largefiles"
+    else
+        fail "Task 25e: Files larger than 4 MiB copied to /find/largefiles"
+    fi
+
+    # ============================================================
+    # TASK 26: CREATE AND RUN MYRESEARCH SCRIPT
+    # ============================================================
+
+    # Task 26a: Script exists and is executable
+    if root_cmd test -x "$RESEARCH_SCRIPT"; then
+        pass "Task 26a: Executable myresearch script created"
+    else
+        fail "Task 26a: Executable myresearch script created"
+    fi
+
+    # Task 26b: Script contains the required find and copy logic
+    RESEARCH_SCRIPT_CONTENT=$(root_cmd cat "$RESEARCH_SCRIPT" 2>/dev/null)
+
+    if echo "$RESEARCH_SCRIPT_CONTENT" | grep -q 'find' && \
+       echo "$RESEARCH_SCRIPT_CONTENT" | grep -q '/usr/share' && \
+       echo "$RESEARCH_SCRIPT_CONTENT" | grep -Eq 'size[[:space:]]+-1M' && \
+       echo "$RESEARCH_SCRIPT_CONTENT" | grep -q '/root/myfiles'; then
+        pass "Task 26b: myresearch contains the required find and copy commands"
+    else
+        fail "Task 26b: myresearch contains the required find and copy commands"
+    fi
+
+    # Task 26c: Script runs and creates /root/myfiles
+    if root_cmd test -x "$RESEARCH_SCRIPT" &&
+       root_cmd timeout 30 bash "$RESEARCH_SCRIPT" >/dev/null 2>&1 &&
+       root_cmd test -d /root/myfiles; then
+
+        pass "Task 26c: myresearch runs successfully and creates /root/myfiles"
+    else
+        fail "Task 26c: myresearch runs successfully and creates /root/myfiles"
+    fi
+
+    # ============================================================
+    # TASK 27: GREP AND REMOVE EMPTY LINES
+    # ============================================================
+
+    # Task 27a: Lines containing lowercase root saved with line numbers
+    if root_cmd test -f /var/tmp/sshd_output && \
+       diff -q <(root_cmd grep -n 'root' /etc/ssh/sshd_config 2>/dev/null || true) \
+               <(root_cmd cat /var/tmp/sshd_output 2>/dev/null) >/dev/null 2>&1; then
+        pass "Task 27a: Lines containing root saved with line numbers"
+    else
+        fail "Task 27a: Lines containing root saved with line numbers"
+    fi
+
+     # Task 27b: Empty lines removed from sshd_config and saved to /tmp/new_file
+     if root_cmd test -f /tmp/new_file && \
+        diff -q <(root_cmd grep -v '^$' /etc/ssh/sshd_config 2>/dev/null || true) \
+                <(root_cmd cat /tmp/new_file 2>/dev/null) >/dev/null 2>&1; then
+         pass "Task 27b: Empty lines removed and output saved to /tmp/new_file"
+    else
+        fail "Task 27b: Empty lines removed and output saved to /tmp/new_file"
+    fi
+
+    # ============================================================
+    # SUMMARY
+    # ============================================================
+
+    PERCENT=$((PASSED * 100 / TOTAL_TASKS))
+
+    if [ "$PASSED" -eq "$TOTAL_TASKS" ]; then
+        RESULT_CLASS="result-success"
+        RESULT_ICON="✓"
+        RESULT_TEXT="LAB PASSED"
+    else
+        RESULT_CLASS="result-failed"
+        RESULT_ICON="✗"
+        RESULT_TEXT="LAB NEEDS ATTENTION"
+    fi
+
+    # ============================================================
+    # RESULT STYLES
+    # ============================================================
+
+    cat <<'HTML'
+<style>
+.validation-pass {
+    margin:6px 0;
+    padding:10px 14px;
+    background:#DCFCE7;
+    color:#166534;
+    border-left:5px solid #22C55E;
+    border-radius:6px;
+    font-weight:600;
+}
+
+.validation-fail {
+    margin:6px 0;
+    padding:10px 14px;
+    background:#FEE2E2;
+    color:#991B1B;
+    border-left:5px solid #EF4444;
+    border-radius:6px;
+    font-weight:600;
+}
+
+.lab-summary {
+    margin-top:25px;
+    padding:28px;
+    border-radius:14px;
+    text-align:center;
+    background:#0f172a;
+    border:2px solid #38bdf8;
+    color:#fff;
+}
+
+.lab-summary-title {
+    font-size:24px;
+    font-weight:700;
+    margin-bottom:20px;
+    color:#38bdf8;
+}
+
+.lab-summary-info {
+    text-align:left;
+    max-width:650px;
+    margin:0 auto 20px auto;
+}
+
+.lab-summary-row {
+    padding:10px 0;
+    border-bottom:1px solid #334155;
+}
+
+.lab-summary-label {
+    font-weight:700;
+    color:#94a3b8;
+    display:inline-block;
+    min-width:110px;
+}
+
+.result-percentage {
+    margin-top:20px;
+    font-size:42px;
+    font-weight:800;
+    color:#38bdf8;
+}
+
+.result-success {
+    margin-top:20px;
+    padding:15px;
+    background:#166534;
+    color:#dcfce7;
+    border:2px solid #22c55e;
+    border-radius:10px;
+    font-size:21px;
+    font-weight:700;
+}
+
+.result-failed {
+    margin-top:20px;
+    padding:15px;
+    background:#991b1b;
+    color:#fee2e2;
+    border:2px solid #ef4444;
+    border-radius:10px;
+    font-size:21px;
+    font-weight:700;
+}
+</style>
+HTML
+
+    # ============================================================
+    # RESULT SUMMARY
+    # ============================================================
+
+    cat <<HTML
+<div class="lab-summary">
+
+<div class="lab-summary-title">LAB RESULT SUMMARY</div>
+
+<div class="lab-summary-info">
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Student:</span>
+<span>$STUDENT_NAME</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Lab:</span>
+<span>$LAB_NAME</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Total Tasks:</span>
+<span>$TOTAL_TASKS</span>
+</div>
+
+<div class="lab-summary-row">
+<span class="lab-summary-label">Passed:</span>
+<span>$PASSED</span>
+</div>
+
+</div>
+
+<div class="result-percentage">$PERCENT%</div>
+
+<div class="$RESULT_CLASS">
+$RESULT_ICON $RESULT_TEXT
+</div>
+
+</div>
+HTML
+}
+#==================================================================
+

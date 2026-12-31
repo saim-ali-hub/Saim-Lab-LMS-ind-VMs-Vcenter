@@ -264,3 +264,11 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 260   kinza.afzal               2026-12-03 19:26:16    11     5      45%       
 261   kinza.afzal               2026-12-03 19:35:21    11     11     100%      
 262   fouzia.sultana            2026-12-04 03:51:09    0      0      0%        
+263   muhammad.bilal            2026-12-13 07:10:59    11     11     100%      
+264   ayesha.abdullah           2026-12-18 01:39:23    11     1      9%        
+265   ayesha.abdullah           2026-12-19 00:37:03    11     11     100%      
+266   noor.fatima               2026-12-20 21:19:17    11     1      9%        
+267   saffi.ullah               2026-12-21 12:50:33    11     11     100%      
+268   saffi.ullah               2026-12-26 06:50:09    11     11     100%      
+269   saffi.ullah               2026-12-26 06:50:52    11     11     100%      
+270   ayesha.abdullah           2026-12-27 23:03:58    11     11     100%      

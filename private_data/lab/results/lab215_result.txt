@@ -532,3 +532,4 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 528   khawar.abbas              2026-12-02 23:48:15    21     21     100%      
 529   nimat.ullah               2026-12-03 02:53:56    21     21     100%      
 530   muhammad.shoaib           2026-12-03 03:51:07    21     21     100%      
+531   noor.fatima               2026-12-20 21:17:50    21     19     90%       

@@ -481,3 +481,6 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 477   anum.nasim                2026-12-01 02:44:26    18     18     100%      
 478   sana.abbasi               2026-12-01 16:09:10    18     18     100%      
 479   muhammad.bilal            2026-12-02 07:31:44    18     18     100%      
+480   saffi.ullah               2026-12-10 04:51:17    18     17     94%       
+481   saffi.ullah               2026-12-10 05:08:58    18     18     100%      
+482   noor.fatima               2026-12-20 21:18:54    18     17     94%       

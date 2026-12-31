@@ -163,3 +163,8 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 159   kinza.afzal               2026-12-07 16:38:40    36     11     31%       
 160   kinza.afzal               2026-12-07 16:56:57    36     22     61%       
 161   kinza.afzal               2026-12-07 18:04:56    36     36     100%      
+162   lubna.nazir               2026-12-11 17:05:04    36     36     100%      
+163   ayesha.abdullah           2026-12-11 21:56:34    36     34     94%       
+164   yuliana.cuzzi             2026-12-29 03:09:03    36     3      8%        
+165   yuliana.cuzzi             2026-12-29 03:19:59    36     3      8%        
+166   yuliana.cuzzi             2026-12-29 03:21:26    36     3      8%        

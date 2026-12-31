@@ -525,3 +525,4 @@ Sr.#  Name                      Date                   Total  Passed Percentage
 521   sana.abbasi               2026-12-01 14:33:23    19     13     68%       
 522   sana.abbasi               2026-12-01 15:25:48    19     19     100%      
 523   khawar.abbas              2026-12-03 17:05:51    19     19     100%      
+524   noor.fatima               2026-12-20 21:18:35    19     7      37%       

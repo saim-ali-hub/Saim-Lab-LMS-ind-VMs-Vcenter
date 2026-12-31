@@ -1,0 +1,383 @@
+{
+  "lab_id": "lab604",
+  "title": "Lab 604 - RHCSA (EX-200) Exam Preparation",
+  "lab_objective": {
+    "description": "By the end of this lab, you should be able to:",
+    "objectives": [
+      "Reset the root password using the appropriate system recovery procedure.",
+      "Configure a static IPv4 address using NetworkManager.",
+      "Configure the system hostname.",
+      "Verify network connectivity and network configuration.",
+      "Configure BaseOS and AppStream YUM/DNF repositories.",
+      "Verify repository availability and package management functionality.",
+      "Configure Chrony as an NTP client.",
+      "Synchronize system time with a remote NTP server.",
+      "Configure NFS-based home directory mounting using Autofs.",
+      "Understand indirect maps and automatic mounting.",
+      "Configure automatic unmounting after an idle timeout.",
+      "Verify NFS-mounted home directories.",
+      "Create and configure collaborative directories.",
+      "Manage group ownership and directory permissions.",
+      "Understand and configure the setgid permission.",
+      "Understand and configure the sticky bit.",
+      "Apply Linux permissions to restrict unauthorized access.",
+      "Troubleshoot SELinux-related web server issues.",
+      "Create user accounts with specific UIDs.",
+      "Create groups and manage user memberships.",
+      "Configure password aging and account expiration policies.",
+      "Configure passwordless sudo access for a group.",
+      "Install software package groups.",
+      "Build container images using Containerfiles.",
+      "Create and configure containers with port publishing and volume mounts.",
+      "Configure containers to start automatically at boot using systemd services.",
+      "Create and configure swap partitions and enable them automatically at boot.",
+      "Initialize physical volumes, create volume groups and logical volumes, and extend logical volumes and filesystems.",
+      "Configure volume groups with customized physical extent sizes and create logical volumes using a specified number of physical extents.",
+      "Configure default file and directory permissions using umask.",
+      "Configure file ownership, group ownership, standard permissions and Access Control Lists (ACLs).",
+      "Schedule recurring tasks using cron and configure user access restrictions for cron.",
+      "Configure system performance tuning using the recommended tuned profile.",
+      "Create and manage compressed archives using tar, gzip and bzip2.",
+      "Use the find command to locate files based on modification time, ownership, group ownership and file size.",
+      "Use find and shell scripting to locate and copy files to specified directories.",
+      "Use grep to search for specific text patterns, display line numbers and filter empty lines.",
+      "Write and execute Bash shell scripts to automate file-searching and copying operations."
+    ],
+    "scenario": [
+      "You have been assigned to configure two enterprise Linux servers as part of a system administration deployment. The first assignment requires you to recover the root account on rh-VPN_USER_NAME by resetting its password.",
+      "Your next assignment is to configure the network settings on rh-VPN_USER_NAME. The server must use a static IPv4 address based on its existing network configuration and must be assigned the required, nameserver, hostname and gateway.",
+      "The organization provides centralized software repositories. You must configure the BaseOS and AppStream repositories so that the server can install and manage software packages.",
+      "The infrastructure team also maintains a centralized time synchronization server. You must configure Chrony to synchronize the system clock with the designated NTP server.",
+      "The organization uses centralized NFS storage for user home directories. You must configure Autofs so that the home directory of user1 is automatically mounted under /rhome when accessed and automatically unmounted after the configured idle timeout.",
+      "Finally, the development team requires a shared directory where all members of the developers group can collaborate. You must configure the directory so that group members have full access, files automatically inherit the developers group, and users cannot delete files belonging to other users.",
+      "You are a Linux system administrator responsible for managing user accounts, group permissions, security policies, SELinux configurations, software packages, and containers on a Red Hat Enterprise Linux server. Complete the following tasks according to the requirements.",
+      "You are a Linux system administrator responsible for managing storage devices, logical volumes, file permissions, access control, scheduled tasks, system performance, file archiving and shell scripting on a Red Hat Enterprise Linux server. Complete the following tasks according to the requirements."
+    ]
+  },
+  "tasks": [
+    {
+      "task_number": 0,
+      "title": "Lab Set Up Instructions",
+      "steps": [
+        "Before beginning this lab, you must prepare your system by downloading and executing the provided RHCSA environment setup script.",
+        "Run the following command from your terminal (rh-VPN_USER_NAME):",
+        "scp linoop@10.90.0.203:/usr/local/bin/.wrapper_rh_machine_ex200.sh . && bash .wrapper_rh_machine_ex200.sh",
+        "When prompted, enter the password for the linoop user: abc123.",
+        "From the setup menu, select Option 1, 2, 3 and 4. After completing both options, select q to exit the setup utility.",
+        "Once the environment preparation is complete, proceed and perform all tasks on rh-VPN_USER_NAME"
+      ]
+    },
+    {
+      "task_number": 1,
+      "title": "Reset the Root Password",
+      "steps": [
+        "Recover access to the root account on rh-VPN_USER_NAME.",
+        "Reset the root password to redhat.",
+        "Ensure that the new root password is successfully applied.",
+        "Reboot the system if required to complete the recovery procedure.",
+        "Verify that you can log in using the new root password."
+      ]
+    },
+    {
+      "task_number": 2,
+      "title": "Configure Static Network Settings and Hostname",
+      "steps": [
+        "Configure the network settings on rh-VPN_USER_NAME.",
+        "Configure the interface with a static IPv4 address using the existing IP address.",
+        "Use the subnet mask 255.255.252.0 (/22).",
+        "Configure the default gateway as 10.90.0.1.",
+        "Configure name server should be 192.168.111.50.",
+        "Configure the system hostname as servera.linoop.us.",
+        "Ensure that the network connection starts automatically at boot."
+      ]
+    },
+    {
+      "task_number": 3,
+      "title": "Configure YUM/DNF Software Repositories",
+      "steps": [
+        "Configure the BaseOS repository using the following repository URL: http://10.90.2.166/repos/BaseOS.",
+        "Configure the AppStream repository using the following repository URL: http://10.90.2.166/repos/AppStream."
+      ]
+    },
+    {
+      "task_number": 4,
+      "title": "Configure Chrony for Time Synchronization",
+      "steps": [
+        "Configure the system (rh-VPN_USER_NAME) as a Chrony client.",
+        "Use vm-VPN_USER_NAME as the designated NTP server.",
+        "Identify and use the IP address associated with vm-VPN_USER_NAME in the Chrony configuration.",
+        "Ensure that the Chrony service starts automatically at boot.",
+        "Verify that the system is synchronizing its time with the designated NTP server."
+      ]
+    },
+    {
+      "task_number": 5,
+      "title": "Configure Autofs for NFS Home Directories",
+      "steps": [
+        "Configure the system to automatically mount the NFS-exported home directory of user1 under /rhome.",
+        "The NFS server already configured on your vm-VPN_USER_NAME.",
+        "Identify the IP address of the NFS server.",
+        "The NFS server exports the directory /remoteusers.",
+        "The home directory of user1 is available through the NFS export at <ip_address_of_nfs_server>:/remoteusers.",
+        "Configure the system so that the home directory is mounted automatically when accessed and unmounted after the configured idle timeout."
+      ]
+    },
+    {
+      "task_number": 6,
+      "title": "Create and Configure a Collaborative Directory",
+      "steps": [
+        "Create a directory named /developers if not exist.",
+        "Ensure that a group named developers exists on the system.",
+        "Assign the developers group as the group owner of /developers.",
+        "Configure directory permissions so that the owner and members of the developers group have full access and no access to other users.",
+        "Configure special permissions so that files and subdirectories created inside /developers automatically inherit the developers group ownership.",
+        "Makesure users cannot delete or rename files belonging to other users within the collaborative directory.",
+        "Ensure that root retains administrative access to the directory."
+      ]
+    },
+    {
+      "task_number": "7",
+      "title": "Configure SELinux",
+      "steps": [
+        "Troubleshoot the existing web server configuration and resolve the issues preventing the Apache HTTP server (httpd) from starting successfully.",
+        "Ensure that the web server runs successfully and serves the following content:",
+        "I am Enjoying RHCSA preparation",
+        "The web page must be accessible on port 83.",
+        "Do not modify the existing web server configuration."
+      ]
+    },
+    {
+      "task_number": "8",
+      "title": "Create a User with a Specific UID",
+      "steps": [
+        "Create a user account with the username alies and UID 1326.",
+        "Set the user's password to alies."
+      ]
+    },
+    {
+      "task_number": "9",
+      "title": "Create Users, a Group and Configure Group Memberships",
+      "steps": [
+        "Create a group named admins.",
+        "Create users max and bob, and add both users to the admins group as a secondary group. Do not modify their primary group memberships.",
+        "Create a user named sarah who must not have access to an interactive shell on the system.",
+        "Ensure that sarah is not a member of the admins group.",
+        "Set the password for both max and bob to passwd."
+      ]
+    },
+    {
+      "task_number": "10",
+      "title": "Configure Password Policies and Account Aging",
+      "steps": [
+        "Configure the system-wide password aging policy so that all newly created user accounts have a maximum password validity period of 90 days.",
+        "Configure the user account max according to the following requirements:",
+        "a) Force the user to change the password at the first login.",
+        "b) Set the account expiration date to 45 days from the current date."
+      ]
+    },
+    {
+      "task_number": "11",
+      "title": "Configure Passwordless Sudo Access for a Group",
+      "steps": [
+        "Configure sudo privileges for the group admins.",
+        "Members of the admins group must be able to execute all administrative commands using sudo without being prompted for a password."
+      ]
+    },
+    {
+      "task_number": "12",
+      "title": "Install a Package Group",
+      "steps": [
+        "Install the software package group named 'RPM Development Tools' on the system.",
+        "Ensure that all packages included in this package group are successfully installed."
+      ]
+    },
+    {
+      "task_number": "13",
+      "title": "Build a Container Image",
+      "steps": [
+        "Log in using user name linda and password 'redhat'",
+        "Build a container image using the Containerfile named /container/Containerfile available at http://10.90.2.166.",
+        "Name the resulting image webimage."
+      ]
+    },
+    {
+      "task_number": "14",
+      "title": "Create and Configure a Container",
+      "steps": [
+        "As the local user linda, create a container named myweb using the webimage image and configure it as follows:",
+        "Publish container port 8080 on host port 8090.",
+        "Create the host directories /opt/myactions and /opt/myplans.",
+        "Mount /opt/myactions on /tmp/data1 inside the container.",
+        "Mount /opt/myplans on /tmp/data2 inside the container.",
+        "Create systemd service as container-myweb.service.",
+        "Configure the container to start automatically at boot using a systemd service in user's environment."
+      ]
+    },
+    {
+      "task_number": "15",
+      "title": "Build a Container Image",
+      "steps": [
+        "Log in using user name paradise and password 'redhat'",
+        "Build a container image using the Containerfile named /container/Containerfile_new available at http://10.90.2.166.",
+        "Name the resulting image new_webimage."
+      ]
+    },
+    {
+      "task_number": "16",
+      "title": "Create and Configure a Container",
+      "steps": [
+        "As the local user paradise, create a container named myweb1 using the new_webimage image and configure it as follows:",
+        "Create the host directories /opt/web and /opt/programs.",
+        "Mount /opt/web on /tmp/mnt1 inside the container.",
+        "Mount /opt/programs on /tmp/mnt2 inside the container.",
+        "Create a file named web_file1 in /opt/web and verify that it is accessible inside the container at /tmp/mnt1/web_file1.",
+        "Configure the container to start automatically at boot using a systemd service."
+      ]
+    },
+    {
+      "task_number": "17",
+      "title": "Create and Configure Swap Space",
+      "steps": [
+        "Create a 512 MiB swap partition on /dev/sdb1.",
+        "Initialize the partition with the appropriate swap signature.",
+        "Configure the swap partition to activate automatically whenever the system boots.",
+        "Verify that the swap space is successfully activated."
+      ]
+    },
+    {
+      "task_number": "18",
+      "title": "Create and Extend a Logical Volume",
+      "steps": [
+        "Task 1: Initialize /dev/sdb2 as a physical volume.",
+        "Create a volume group named myvg using /dev/sdb2.",
+        "Create a logical volume named myvol with an initial size of 300 MiB.",
+        "Format the logical volume with the XFS filesystem.",
+        "Create the mount point /app1.",
+        "Configure the logical volume to mount permanently at /app1.",
+        "Task 2: Extend the logical volume myvol and its XFS filesystem to approximately 500 MiB.",
+        "The final filesystem size must be between 430 MiB and 480 MiB.",
+        "Ensure that the filesystem remains mounted at /app1 after the extension."
+      ]
+    },
+    {
+      "task_number": "19",
+      "title": "Create a Volume Group with a Customized Physical Extent Size",
+      "steps": [
+        "Initialize /dev/sdb3 as a physical volume.",
+        "Create a volume group named datastore using /dev/sdb3.",
+        "Configure the physical extent (PE) size of the volume group to 8 MiB.",
+        "Create a logical volume named database using exactly 50 physical extents.",
+        "The resulting logical volume should have an approximate size of 400 MiB.",
+        "Format the logical volume with the VFAT filesystem.",
+        "Create the mount point /app2.",
+        "Configure the logical volume to mount permanently at /app2.",
+        "Verify that the filesystem is mounted successfully."
+      ]
+    },
+    {
+      "task_number": "20",
+      "title": "Configure Default Permissions Using umask",
+      "steps": [
+        "Configure the default permissions for newly created files and directories belonging to the user bob according to the following requirements:",
+        "a) All newly created regular files must have the default permissions -rw-rw-r-- (664).",
+        "b) Newly created directories must have the corresponding default permissions drwxrwxr-x (775).",
+        "c) Ensure that the permissions are applied automatically whenever bob creates new files or directories.",
+        "d) The configuration must persist across the user's login sessions."
+      ]
+    },
+    {
+      "task_number": "21",
+      "title": "Configure Access Control Lists (ACLs)",
+      "steps": [
+        "Copy the file /etc/fstab to /var/tmp/fstab.",
+        "Configure the ownership, group ownership and permissions of /var/tmp/fstab according to the following requirements:",
+        "a) The file must be owned by the user root.",
+        "b) The file must belong to the group root.",
+        "c) No user should have execute permission on the file.",
+        "d) The user harry must have read and write permissions on the file.",
+        "e) The user natasha must not have read or write permissions on the file.",
+        "f) All other users must have read-only access to the file.",
+        "g) Verify the configured ACL entries and ensure that the ACL mask does not prevent the intended permissions."
+      ]
+    },
+    {
+      "task_number": "22",
+      "title": "Configure Scheduled Tasks Using Cron",
+      "steps": [
+        "Configure cron jobs and access restrictions according to the following requirements:",
+        "a) Configure a cron job for the user bob that executes the following command every minute, every day:",
+        "logger -i 'Preparing for RHCSA Ex200 Exam'",
+        "b) Configure another cron job for the user harry that executes the following command daily at 12:30 PM (local system time):",
+        "echo 'hello'",
+        "c) Prevent the user natasha from creating or scheduling cron jobs on the system.",
+        "d) Verify the cron jobs for bob and harry and confirm that natasha is restricted from using cron."
+      ]
+    },
+    {
+      "task_number": "23",
+      "title": "Configure System Performance Tuning",
+      "steps": [
+        "Use the tuned service to identify the recommended performance tuning profile for the current system.",
+        "Configure the system to use the profile recommended by the tuned service.",
+        "Ensure that the tuned service is enabled and running.",
+        "Verify that the recommended profile is currently active."
+      ]
+    },
+    {
+      "task_number": "24",
+      "title": "Create and Manage Compressed Archive Files",
+      "steps": [
+        "Perform the following archiving tasks:",
+        "a) Create a compressed archive of the /var/tmp directory using gzip compression.",
+        "Save the resulting archive as /root/test.tar.gz.",
+        "b) Create an archive of the /usr/bin directory and save it as /tmp/archive.tar.",
+        "Compress the archive using bzip2 compression.",
+        "The final compressed archive must be saved as /tmp/archive.tar.bz2.",
+        "c) Verify that both compressed archive files have been created successfully."
+      ]
+    },
+    {
+      "task_number": "25",
+      "title": "Use the find Command to Locate and Manage Files",
+      "steps": [
+        "Perform the following file-searching and management tasks:",
+        "a) Find all regular files under /usr/share that have been modified within the last 30 days.",
+        "Copy the matching files into the directory /tmp/new_dir.",
+        "b) Find all regular files or directories owned by the user linda under /opt.",
+        "Copy the matching files or directories into the directory /var/tmp/linda.",
+        "c) Search for the case-sensitive string Root in /etc/ssh/sshd_config.",
+        "Display matching lines with line numbers and redirect the output to /var/tmp/string_output.",
+        "d) Create an executable shell script named /root/dev_script.sh that searches for all regular files or directories owned by the group developers and copies the matching files into /tmp/dev_dir.",
+        "e) Find all regular files larger than 4 MiB under the /etc directory.",
+        "Copy the matching files into the directory /find/largefiles.",
+        "f) Ensure the required destination directories exist before performing the copy operations."
+      ]
+    },
+    {
+      "task_number": "26",
+      "title": "Create and Execute a Bash Shell Script",
+      "steps": [
+        "Create a Bash shell script named myresearch.",
+        "a) The script must search under /usr/share and locate all regular files smaller than 1 MiB.",
+        "b) After executing the myresearch script, all matching files must be copied into /root/myfiles.",
+        "c) Ensure that the destination directory /root/myfiles is created automatically if it does not already exist.",
+        "d) Make the script executable.",
+        "e) Execute the script and verify that the matching files have been copied successfully."
+      ]
+    },
+    {
+      "task_number": "27",
+      "title": "Use the grep Command to Search and Filter File Content",
+      "steps": [
+        "Perform the following text-searching and filtering tasks:",
+        "a) Find all lines in /etc/ssh/sshd_config that contain the case-sensitive string root.",
+        "Display the matching lines with their line numbers and redirect the output to /var/tmp/sshd_output.",
+        "b) Remove all empty lines from /etc/ssh/sshd_config.",
+        "Redirect the filtered output into a new file named /tmp/new_file.",
+        "c) Verify that the output files contain the expected results."
+      ]
+    }
+  ],
+  "completion_message": "Congratulations! You have successfully completed Lab 604 - Combined RHCSA Labs. You have practiced essential Linux system administration skills, including system recovery, network configuration, software repositories, time synchronization, storage management, user and group administration, security, containers, file permissions, scheduled tasks, file management, and shell scripting. You have successfully completed the combined lab and strengthened your practical skills for the RHCSA EX200 examination."
+}
+
