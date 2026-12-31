@@ -232,6 +232,8 @@ prepare_file_tasks() {
         /var/tmp/fstab \
         /var/tmp/sshd_output \
         /var/tmp/string_output \
+        /root/dev_script.sh \
+        /tmp/dev_dir \
         /tmp/new_file \
         /tmp/archive.tar \
         /tmp/archive.tar.bz2 \
@@ -239,10 +241,17 @@ prepare_file_tasks() {
         /tmp/myscript \
         /tmp/myresearch \
         /tmp/mysearch \
+        /usr/myresearch \
         /developers \
         /tmp/setgid_files \
         /tmp/log_msg \
-        /tmp/ssh-data
+        /tmp/ssh-data \
+        /opt/myactions \
+        /opt/myplans \
+        /opt/web \
+        /opt/programs \
+        /root/test.tar.gz \
+        
 
     mkdir -p \
         /tmp/new_dir \
@@ -276,63 +285,92 @@ prepare_packages() {
     echo "Package and tuning exercises prepared."
 }
 
+
 # ------------------------------------------------------------
 # TASK 8 - Prepare Container Environments
 # ------------------------------------------------------------
 cleanup_containers() {
 
     echo "RUNNING TASK 8 - Preparing Podman Environments"
-    
-    if ! id linda &>/dev/null; then
-        echo "User linda not exist... skipping container cleanup"
-        return 0   
-    fi
-    loginctl enable-linger linda || true
+
+    # Ensure users exist
+    id linda &>/dev/null || useradd -m linda
+    id paradise &>/dev/null || useradd -m paradise
+
+    echo "linda:redhat" | chpasswd
+    echo "paradise:redhat" | chpasswd
+
+    # --------------------------------------------------------
+    # CLEANUP LINDA CONTAINER ENVIRONMENT
+    # --------------------------------------------------------
+
+    echo "Cleaning linda container environment..."
+
     LUID=$(id -u linda)
 
-    sudo -u linda \
-    XDG_RUNTIME_DIR=/run/user/$LUID \
-    DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$LUID/bus \
-    bash -c "
-    systemctl --user stop container-myweb.service 2>/dev/null
-    systemctl --user disable container-myweb.service 2>/dev/null
-    rm -f ~/.config/systemd/user/container-myweb.service
-    systemctl --user daemon-reload
+    loginctl enable-linger linda || true
 
-    podman rm -f myweb 2>/dev/null
-    podman rmi webimage 2>/dev/null
-    podman volume prune -f 2>/dev/null
-    podman logout registry.redhat.io 2>/dev/null
-    
-    rm -rf /opt/process /opt/action 2>/dev/null
-    " || true
-    
-    loginctl disable-linger linda || true 
+    if [ -S "/run/user/$LUID/bus" ]; then
 
-    if ! id paradise &>/dev/null; then
-        echo "User paradise not exist... skipping container cleanup"
-        return 0   
+        sudo -u linda \
+        XDG_RUNTIME_DIR=/run/user/$LUID \
+        DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$LUID/bus \
+        bash -c '
+            systemctl --user stop container-myweb.service 2>/dev/null || true
+            systemctl --user disable container-myweb.service 2>/dev/null || true
+
+            rm -f ~/.config/systemd/user/container-myweb.service
+
+            systemctl --user daemon-reload 2>/dev/null || true
+        '
     fi
+
+    sudo -u linda podman rm -f myweb 2>/dev/null || true
+    sudo -u linda podman rmi webimage 2>/dev/null || true
+    sudo -u linda podman volume prune -f 2>/dev/null || true
+    sudo -u linda podman logout registry.redhat.io 2>/dev/null || true
+
+    rm -rf /opt/myactions /opt/myplans
+    rm -rf /home/linda/.config/systemd
+
+    loginctl disable-linger linda || true
+
+    # --------------------------------------------------------
+    # CLEANUP PARADISE CONTAINER ENVIRONMENT
+    # --------------------------------------------------------
+
+    echo "Cleaning paradise container environment..."
+
+    PUID=$(id -u paradise)
+
     loginctl enable-linger paradise || true
-    LUID=$(id -u paradise)
 
-    sudo -u paradise \
-    XDG_RUNTIME_DIR=/run/user/$LUID \
-    DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$LUID/bus \
-    bash -c "
-    systemctl --user stop container-myweb1.service 2>/dev/null
-    systemctl --user disable container-myweb1.service 2>/dev/null
-    rm -f ~/.config/systemd/user/container-myweb1.service
-    systemctl --user daemon-reload
+    if [ -S "/run/user/$PUID/bus" ]; then
 
-    podman rm -f myweb1 2>/dev/null
-    podman rmi new_webimage 2>/dev/null
-    podman volume prune -f 2>/dev/null
-    podman logout registry.redhat.io 2>/dev/null
-    
-    rm -rf /opt/web /opt/program 2>/dev/null
-    " || true
+        sudo -u paradise \
+        XDG_RUNTIME_DIR=/run/user/$PUID \
+        DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$PUID/bus \
+        bash -c '
+            systemctl --user stop container-myweb1.service 2>/dev/null || true
+            systemctl --user disable container-myweb1.service 2>/dev/null || true
+
+            rm -f ~/.config/systemd/user/container-myweb1.service
+
+            systemctl --user daemon-reload 2>/dev/null || true
+        '
+    fi
+
+    sudo -u paradise podman rm -f myweb1 2>/dev/null || true
+    sudo -u paradise podman rmi new_webimage 2>/dev/null || true
+    sudo -u paradise podman volume prune -f 2>/dev/null || true
+    sudo -u paradise podman logout registry.redhat.io 2>/dev/null || true
+
+    rm -rf /opt/web /opt/programs
+    rm -rf /home/paradise/.config/systemd
+
     loginctl disable-linger paradise || true
+
+    echo "Task 8 container environment cleanup completed."
 }
 
 
